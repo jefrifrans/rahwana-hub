@@ -597,3 +597,10 @@ body.admin { display: flex; min-height: 100vh; background: var(--cream); }
   .wa-float { padding: .8rem; }
   .wa-float-label { display: none; }
 }
+
+/* ===== Sumbangan ===== */
+.donasi { max-width: 480px; text-align: center; }
+.donasi h1 { color: var(--coffee-dark); }
+.donasi p { color: var(--ink-soft); }
+.donasi-qris { width: 100%; max-width: 320px; height: auto; background: #fff; padding: .8rem; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin: 1rem 0; }
+.donasi-note { font-weight: 600; }

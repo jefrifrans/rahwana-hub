@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sumbangan · Rahwana</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="public">
+  {% include "user/_header.html" %}
+  <main class="detail-wrap donasi">
+    <h1>Dukung Rahwana-Hub</h1>
+    <p>Rahwana-Hub gratis untuk semua. Sumbanganmu membantu biaya server dan pengembangan. Scan QRIS di bawah dengan aplikasi bank atau e-wallet apa pun.</p>
+    <img src="/static/img/qris.jpeg" alt="Kode QRIS untuk sumbangan Rahwana-Hub" class="donasi-qris" width="320" height="320">
+    <p><a href="/static/img/qris.jpeg" download="qris-rahwana.jpeg" class="btn btn-ghost">Unduh QRIS</a></p>
+    <p class="donasi-note">Terima kasih atas dukunganmu 🙏</p>
+  </main>
+  <footer class="public-footer">
+    <p><strong>Rahwana-Hub</strong></p>
+  </footer>
+  {% include "user/_wa.html" %}
+</body>
+</html>

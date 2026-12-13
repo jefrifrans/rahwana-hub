@@ -41,6 +41,14 @@ def landing_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
+@router.get("/sumbangan", response_class=HTMLResponse)
+def donation_page(request: Request, db: Session = Depends(get_db)):
+    return templates.TemplateResponse(
+        request, "user/sumbangan.html",
+        {"current_user": auth.get_current_user(request, db)},
+    )
+
+
 @router.get("/cari", response_class=HTMLResponse)
 def search_page(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse(
