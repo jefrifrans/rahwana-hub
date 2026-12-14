@@ -45,9 +45,11 @@ function init(panel, canvas) {
     ok(t);
   }, undefined, fail));
 
-  Promise.all([load(DIR + "rahwana-figure.png"), ...LAYERS_BG.map((l) => load(DIR + l.file))]).then(([tex, ...bgTex]) => {
-    const w = H * tex.image.width / tex.image.height;
-    const geo = new THREE.PlaneGeometry(w, H);
+  // data-figure = figur lain (mis. Sinta di /sumbangan). Bila file figur belum ada,
+  // latar bulan & awan tetap tampil tanpa figur.
+  const figure = load(panel.dataset.figure || DIR + "rahwana-figure.png").catch(() => null);
+  Promise.all([figure, ...LAYERS_BG.map((l) => load(DIR + l.file))]).then(([tex, ...bgTex]) => {
+    const geo = new THREE.PlaneGeometry(H * 800 / 994, H); // semua lapisan 800x994
 
     LAYERS_BG.forEach((l, i) => {
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
@@ -64,7 +66,7 @@ function init(panel, canvas) {
 
     // Ketebalan "kulit": tumpukan siluet gelap di belakang wajah depan.
     const LAYERS = 14, DEPTH = 0.07;
-    for (let i = LAYERS; i >= 0; i--) {
+    for (let i = tex ? LAYERS : -1; i >= 0; i--) {
       const front = i === 0, back = i === LAYERS;
       const mat = new THREE.MeshBasicMaterial({
         map: tex, alphaTest: front ? 0.5 : 0.85, side: THREE.DoubleSide,

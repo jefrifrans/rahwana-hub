@@ -9,16 +9,30 @@
 </head>
 <body class="public">
   {% include "user/_header.html" %}
-  <main class="detail-wrap donasi">
-    <h1>Dukung Rahwana-Hub</h1>
-    <p>Rahwana-Hub gratis untuk semua. Sumbanganmu membantu biaya server dan pengembangan. Scan QRIS di bawah dengan aplikasi bank atau e-wallet apa pun.</p>
-    <img src="/static/img/qris.jpeg" alt="Kode QRIS untuk sumbangan Rahwana-Hub" class="donasi-qris" width="320" height="320">
-    <p><a href="/static/img/qris.jpeg" download="qris-rahwana.jpeg" class="btn btn-ghost">Unduh QRIS</a></p>
-    <p class="donasi-note">Terima kasih atas dukunganmu 🙏</p>
+  <main class="donasi-wrap">
+    <!-- Figur Sinta: taruh PNG transparan 800x994 di /static/img/hero/sinta-figure.png -->
+    <div class="lp-kayon-panel donasi-3d" data-figure="/static/img/hero/sinta-figure.png" aria-hidden="true">
+      <span class="lp-kayon-glow"></span>
+      <span class="lp-kayon-caption">SINTA</span>
+    </div>
+    <section class="donasi-card">
+      <span class="lp-eyebrow">Sumbangan</span>
+      <h1>Dukung Rahwana-Hub</h1>
+      <p>Rahwana-Hub gratis untuk semua. Sumbanganmu membantu biaya server dan pengembangan.</p>
+      <ol class="donasi-steps">
+        <li>Buka aplikasi bank atau e-wallet</li>
+        <li>Scan kode QRIS di bawah</li>
+        <li>Masukkan nominal sesukamu</li>
+      </ol>
+      <img src="/static/img/qris.jpeg" alt="Kode QRIS untuk sumbangan Rahwana-Hub" class="donasi-qris" width="320" height="320">
+      <a href="/static/img/qris.jpeg" download="qris-rahwana.jpeg" class="btn btn-ghost">Unduh QRIS</a>
+      <p class="donasi-note">Terima kasih atas dukunganmu 🙏</p>
+    </section>
   </main>
   <footer class="public-footer">
     <p><strong>Rahwana-Hub</strong></p>
   </footer>
   {% include "user/_wa.html" %}
+  <script type="module" src="/static/js/rahwana3d.js"></script>
 </body>
 </html>
