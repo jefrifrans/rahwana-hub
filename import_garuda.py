@@ -55,17 +55,36 @@ def clean(v):
     return None if v in ("", "-") else v
 
 
-_FEE_IDR = re.compile(r"(?:Rp\.?|IDR)?\s*([\d.,]+)(?:,-)?\s*(?:\(IDR\)|IDR)?", re.I)
+_FEE_PART = re.compile(
+    r"(?P<pre>Rp\.?|IDR|USD|US\$|\$)?\s*(?P<num>\d[\d.,]*)(?:,-)?\s*(?P<suf>\(?(?:IDR|USD)\)?)?", re.I
+)
+
+
+def _fee_part(v):
+    m = _FEE_PART.fullmatch(v.strip())
+    cur = m and (m["pre"] or m["suf"] or "").strip("()").upper()
+    if not cur:
+        return None
+    usd = cur in ("USD", "US$", "$")
+    num = m["num"].rstrip(".,")
+    dec = re.search(r"[.,](\d{1,2})$", num) if usd else re.search(r"[.,]00$", num)
+    frac = dec[1] if dec and usd else ""
+    n = int(re.sub(r"\D", "", num[: dec.start()] if dec else num) or 0)
+    if usd:
+        frac = frac.rstrip("0")
+        return f"USD {n:,}" + (f".{frac}" if frac else "")
+    # Nominal rupiah < 1.000 = data rusak (mis. "IDR 1,5"); jangan ditebak.
+    return f"Rp {n:,}".replace(",", ".") if n >= 1000 else None
 
 
 def fmt_fee(v):
-    """Satu nominal rupiah -> "Rp 500.000". Selain itu (USD, campuran, "gratis") apa adanya."""
+    """Nominal rupiah -> "Rp 500.000", USD -> "USD 50"; beberapa nominal dipisah " / ".
+    Teks lain ("gratis") atau bagian yang tak terbaca: dibiarkan apa adanya."""
     v = clean(v)
-    m = v and _FEE_IDR.fullmatch(v)
-    if not m or not (re.match(r"(Rp|IDR)", v, re.I) or re.search(r"IDR", v, re.I)):
+    parts = [_fee_part(x) for x in v.split("/")] if v else []
+    if not parts or None in parts:
         return v
-    n = int(re.sub(r"\D", "", re.sub(r"[.,]00$", "", m[1].rstrip(".,")) or "0"))
-    return f"Rp {n:,}".replace(",", ".") if n else v
+    return " / ".join(dict.fromkeys(parts))
 
 
 def fmt_issn(v):
