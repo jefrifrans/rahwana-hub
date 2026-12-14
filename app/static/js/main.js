@@ -32,6 +32,7 @@
     const sinta = document.getElementById("sinta");
     const bidang = document.getElementById("bidang");
     const fee = document.getElementById("fee");
+    const seed = Math.floor(Math.random() * 1e6); // urutan acak tetap selama halaman terbuka
     let gen = 0; // naik tiap filter berubah → respons lama (basi) dibuang
 
     function params(page) {
@@ -41,6 +42,7 @@
       if (bidang.value) p.set("bidang", bidang.value);
       if (fee.value) p.set("fee", fee.value);
       p.set("page", page);
+      p.set("seed", seed);
       return p;
     }
 

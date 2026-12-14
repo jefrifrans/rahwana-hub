@@ -88,6 +88,7 @@ def api_search(
     bidang: str | None = None,
     fee: str | None = None,
     page: int = Query(1, ge=1),
+    seed: int = Query(0, ge=0, le=1_000_000),
     db: Session = Depends(get_db),
 ):
     """Kembalikan potongan HTML grid hasil (dipanggil via fetch dari search.html)."""
@@ -106,7 +107,7 @@ def api_search(
     offset = (page - 1) * PAGE_SIZE
     rows, total = crud.search_journals(
         db, q=q, sinta=sinta, bidang=bidang, fee=fee,
-        limit=PAGE_SIZE, offset=offset,
+        limit=PAGE_SIZE, offset=offset, seed=seed,
     )
     has_next = offset + len(rows) < total
     return templates.TemplateResponse(

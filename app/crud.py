@@ -2,7 +2,7 @@
 
 Semua akses DB lewat sini supaya router tetap tipis dan mudah dites.
 """
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from . import models
@@ -40,6 +40,7 @@ def search_journals(
     limit: int = 12,
     offset: int = 0,
     newest: bool = False,
+    seed: int = 0,
 ) -> tuple[list[models.Journal], int]:
     """Cari jurnal dengan filter + pagination. Mengembalikan (rows, total)."""
     stmt = select(models.Journal)
@@ -76,8 +77,18 @@ def search_journals(
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
     # newest: id autoincrement = urutan input, pakai PK supaya tidak sort 29rb baris.
-    order = models.Journal.id.desc() if newest else models.Journal.nama_jurnal.asc()
-    stmt = stmt.order_by(order).limit(limit).offset(offset)
+    if newest:
+        order = (models.Journal.id.desc(),)
+    else:
+        # Acak stabil per seed (halaman berikutnya konsisten), selang-seling
+        # 7 berfee : 3 tanpa fee. Rank acak dalam tiap kelompok dibagi bobotnya.
+        # ponytail: hash LCG sederhana, bukan acak kriptografis; cukup untuk urutan tampil.
+        J = models.Journal
+        nofee = J.fee.is_(None)
+        h = (J.id * 2654435761 + seed * 40503) % 1000003
+        rank = func.row_number().over(partition_by=nofee, order_by=h)
+        order = (rank * 1.0 / case((nofee, 3.0), else_=7.0), J.id)
+    stmt = stmt.order_by(*order).limit(limit).offset(offset)
     rows = list(db.scalars(stmt).all())
     return rows, total
 
