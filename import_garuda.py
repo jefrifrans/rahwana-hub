@@ -5,9 +5,11 @@ Penggunaan:
 
 Idempotent: jurnal dicocokkan lewat ISSN/E-ISSN; nama hanya dipakai bila
 kedua sisi tanpa ISSN (nama generik seperti "Jurnal Kesehatan" banyak kembar).
+Fee ikut diimpor (kolom fee garuda.db).
 Jurnal yang sudah ada hanya dilengkapi field yang masih kosong (data kurasi
 manual tidak ditimpa). Cover disalin ke app/static/uploads/covers/garuda-{id}.webp.
 """
+import re
 import shutil
 import sqlite3
 import sys
@@ -51,6 +53,19 @@ BIDANG_OF = {s: b for b, subs in SUBJECT_BIDANG.items() for s in subs}
 def clean(v):
     v = (v or "").strip()
     return None if v in ("", "-") else v
+
+
+_FEE_IDR = re.compile(r"(?:Rp\.?|IDR)?\s*([\d.,]+)(?:,-)?\s*(?:\(IDR\)|IDR)?", re.I)
+
+
+def fmt_fee(v):
+    """Satu nominal rupiah -> "Rp 500.000". Selain itu (USD, campuran, "gratis") apa adanya."""
+    v = clean(v)
+    m = v and _FEE_IDR.fullmatch(v)
+    if not m or not (re.match(r"(Rp|IDR)", v, re.I) or re.search(r"IDR", v, re.I)):
+        return v
+    n = int(re.sub(r"\D", "", re.sub(r"[.,]00$", "", m[1].rstrip(".,")) or "0"))
+    return f"Rp {n:,}".replace(",", ".") if n else v
 
 
 def fmt_issn(v):
@@ -129,6 +144,7 @@ def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
             "url": clean(r["website"]) or clean(r["homepage"]),
             "contact_person": contact_person(r["contact_name"]),
             "contact_info": contact_info(r),
+            "fee": fmt_fee(r["fee"]),
             "cover_image": cover,
         }
 
