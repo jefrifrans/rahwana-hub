@@ -47,7 +47,8 @@ function init(panel, canvas) {
 
   // data-figure = figur lain (mis. Sinta di /sumbangan). Bila file figur belum ada,
   // latar bulan & awan tetap tampil tanpa figur.
-  const figure = load(panel.dataset.figure || DIR + "rahwana-figure.png").catch(() => null);
+  const figure = load(panel.dataset.figure || DIR + "rahwana-figure.png").catch(() =>
+    panel.dataset.shape === "sinta" ? load(drawSinta().toDataURL()) : null);
   Promise.all([figure, ...LAYERS_BG.map((l) => load(DIR + l.file))]).then(([tex, ...bgTex]) => {
     const geo = new THREE.PlaneGeometry(H * 800 / 994, H); // semua lapisan 800x994
 
@@ -81,7 +82,7 @@ function init(panel, canvas) {
     resize();
     panel.classList.add("is-3d");
     reduceMotion ? render() : renderer.setAnimationLoop(tick);
-  }).catch(() => {}); // gagal muat: <img> asli tetap tampil
+  }).catch((e) => console.warn("rahwana3d:", e)); // gagal muat: <img> asli tetap tampil
 
   // Interaksi: miring mengikuti kursor, drag untuk memutar.
   let tiltX = 0, tiltY = 0, spin = 0, spinVel = 0, dragX = null;
@@ -133,4 +134,78 @@ function init(panel, canvas) {
   }
   new ResizeObserver(resize).observe(panel);
   panel.prepend(canvas);
+}
+
+/* Sinta prosedural: siluet wayang digambar di kanvas 800x994 (ukuran sama dengan lapisan hero),
+   lalu dipakai sebagai tekstur figur -> dapat efek tebal/putar seperti Rahwana. Build three.js
+   di repo ini minimal (tanpa Shape/lampu), jadi digambar lewat Canvas 2D. Dipakai bila PNG figur tak ada. */
+function drawSinta() {
+  const cv = document.createElement("canvas");
+  cv.width = 800; cv.height = 994;
+  const c = cv.getContext("2d");
+  const K = 451.8; // satuan figur -> piksel; (0,0) = tengah kanvas, y ke atas
+  const X = (x) => 400 + x * K, Y = (y) => 497 - y * K;
+  const C = { dark: "#4a3428", cloth: "#7a4a36", skin: "#e2c29a", hair: "#23160f", gold: "#b08d57", lotus: "#e39aa6" };
+  c.lineJoin = "round"; c.lineCap = "round";
+  c.translate(400, 930); c.scale(0.9, 0.9); c.translate(-400, -930); // sisakan ruang di atas mahkota
+  const fill = (color, draw, line = true) => {
+    c.beginPath(); draw(); c.fillStyle = color; c.fill();
+    if (line) { c.lineWidth = 3; c.strokeStyle = C.hair; c.stroke(); }
+  };
+  const ell = (x, y, rx, ry, rot = 0) => () => c.ellipse(X(x), Y(y), rx * K, ry * K, rot, 0, Math.PI * 2);
+  const poly = (pts) => () => pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
+  const mirror = (pts) => [...pts, ...pts.map(([x, y]) => [-x, y]).reverse()];
+  const curve = (a, b, d, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, u = 1 - t;
+    return [u * u * a[0] + 2 * u * t * b[0] + t * t * d[0], u * u * a[1] + 2 * u * t * b[1] + t * t * d[1]];
+  });
+  const strip = (pts, w0, w1 = w0) => { // pita selebar w mengikuti titik
+    const L = [], R = [];
+    pts.forEach(([x, y], i) => {
+      const [ax, ay] = pts[Math.max(i - 1, 0)], [bx, by] = pts[Math.min(i + 1, pts.length - 1)];
+      const n = Math.hypot(bx - ax, by - ay) || 1, w = (w0 + (w1 - w0) * i / (pts.length - 1)) / 2;
+      L.push([x - (by - ay) / n * w, y + (bx - ax) / n * w]); R.push([x + (by - ay) / n * w, y - (bx - ax) / n * w]);
+    });
+    return poly([...L, ...R.reverse()]);
+  };
+
+  // rambut belakang + sanggul
+  fill(C.hair, ell(0, 0.69, 0.155, 0.2)); fill(C.hair, ell(0, 0.97, 0.075, 0.07));
+  // lengan kiri menjuntai, lengan kanan menekuk memegang teratai
+  fill(C.skin, strip(curve([-0.16, 0.38], [-0.4, 0.1], [-0.3, -0.22]), 0.07, 0.04));
+  const armR = curve([0.16, 0.38], [0.42, 0.18], [0.3, 0.0]);
+  fill(C.skin, strip(armR, 0.07, 0.04));
+  // rok mengembang + pinggiran emas + lipatan
+  fill(C.dark, () => {
+    c.moveTo(X(-0.13), Y(-0.12));
+    c.bezierCurveTo(X(-0.17), Y(-0.45), X(-0.5), Y(-0.65), X(-0.44), Y(-0.95));
+    c.lineTo(X(0.44), Y(-0.95));
+    c.bezierCurveTo(X(0.5), Y(-0.65), X(0.17), Y(-0.45), X(0.13), Y(-0.12));
+    c.closePath();
+  });
+  fill(C.gold, poly([[-0.445, -0.95], [0.445, -0.95], [0.455, -0.87], [-0.455, -0.87]]));
+  for (const x of [-0.26, -0.13, 0, 0.13, 0.26]) fill(C.cloth, poly([[x - 0.014, -0.86], [x + 0.014, -0.86], [x + 0.009, -0.3], [x - 0.009, -0.3]]), false);
+  // badan atas + sabuk emas
+  fill(C.cloth, poly(mirror([[0.13, -0.12], [0.15, 0.12], [0.2, 0.3], [0.17, 0.42]])));
+  fill(C.gold, poly(mirror([[0.138, -0.14], [0.14, -0.06]])));
+  // selendang emas menyilang bahu kiri -> pinggul kanan
+  fill(C.gold, strip(curve([-0.17, 0.4], [0.02, 0.25], [0.22, -0.16]), 0.06));
+  // leher, wajah, poni, mahkota
+  fill(C.skin, poly(mirror([[0.04, 0.42], [0.035, 0.53]])));
+  fill(C.skin, ell(0, 0.68, 0.115, 0.15));
+  fill(C.hair, () => { c.ellipse(X(0), Y(0.74), 0.118 * K, 0.07 * K, 0, Math.PI, 0); c.closePath(); });
+  fill(C.gold, poly([[-0.125, 0.8], [-0.13, 0.9], [-0.07, 0.86], [-0.035, 1.0], [0, 0.88], [0.035, 1.0], [0.07, 0.86], [0.13, 0.9], [0.125, 0.8]]));
+  // wajah: mata, alis, bibir
+  for (const x of [-0.045, 0.045]) { fill(C.hair, ell(x, 0.675, 0.026, 0.009), false); fill(C.hair, strip(curve([x - 0.03, 0.71], [x, 0.725], [x + 0.03, 0.71], 6), 0.008), false); }
+  fill(C.cloth, ell(0, 0.6, 0.022, 0.009), false);
+  // teratai
+  const [hx, hy] = armR[armR.length - 1];
+  fill(C.gold, strip(curve([hx, hy], [hx + 0.03, hy + 0.1], [hx + 0.02, hy + 0.2]), 0.016));
+  for (const a of [-0.9, -0.45, 0.45, 0.9, 0]) {
+    c.save(); c.translate(X(hx + 0.02), Y(hy + 0.21)); c.rotate(a);
+    fill(C.lotus, () => c.ellipse(0, -0.07 * K, 0.035 * K, 0.08 * K, 0, 0, Math.PI * 2));
+    c.restore();
+  }
+  fill(C.gold, ell(hx + 0.02, hy + 0.23, 0.02, 0.02));
+  return cv;
 }

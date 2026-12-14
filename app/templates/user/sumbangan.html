@@ -10,8 +10,8 @@
 <body class="public">
   {% include "user/_header.html" %}
   <main class="donasi-wrap">
-    <!-- Figur Sinta: taruh PNG transparan 800x994 di /static/img/hero/sinta-figure.png -->
-    <div class="lp-kayon-panel donasi-3d" data-figure="/static/img/hero/sinta-figure.png" aria-hidden="true">
+    <!-- Sinta: bila ada PNG 800x994 di data-figure dipakai; kalau tidak, dibuat prosedural (data-shape) -->
+    <div class="lp-kayon-panel donasi-3d" data-figure="/static/img/hero/sinta-figure.png" data-shape="sinta" aria-hidden="true">
       <span class="lp-kayon-glow"></span>
       <span class="lp-kayon-caption">SINTA</span>
     </div>
