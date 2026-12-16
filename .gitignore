@@ -9,6 +9,7 @@ app/static/uploads/covers/*
 .rtk
 *.md
 !README.md
+!docs/roadmap-revenue.md
 CLAUDE.md
 PRD-Database-Jurnal-Indonesia.md
 seed_admin.py
