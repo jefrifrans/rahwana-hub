@@ -288,6 +288,7 @@ body.admin { display: flex; min-height: 100vh; background: var(--cream); }
 }
 .stat-card--accent { background: linear-gradient(135deg, var(--coffee), var(--coffee-dark)); border: none; color: #fff; }
 .stat-card--accent .stat-label { color: #e6d6c5; }
+a.stat-card { text-decoration: none; }
 .stat-label { font-size: .82rem; color: var(--ink-soft); }
 .stat-value { font-size: 1.9rem; font-weight: 800; }
 .quick-actions { display: flex; gap: .8rem; margin-top: 1.8rem; flex-wrap: wrap; }

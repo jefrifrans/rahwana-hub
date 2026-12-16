@@ -126,6 +126,10 @@ def count_journals(db: Session) -> int:
     return db.scalar(select(func.count()).select_from(models.Journal)) or 0
 
 
+def count_users(db: Session) -> int:
+    return db.scalar(select(func.count()).select_from(models.User)) or 0
+
+
 def count_by_sinta(db: Session) -> dict[str, int]:
     stmt = (
         select(models.Journal.sinta_score, func.count())

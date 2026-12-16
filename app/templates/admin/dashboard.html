@@ -7,6 +7,10 @@
     <span class="stat-label">Total Jurnal</span>
     <span class="stat-value">{{ total }}</span>
   </div>
+  <a href="/admin/users" class="stat-card stat-card--accent">
+    <span class="stat-label">Total User</span>
+    <span class="stat-value">{{ total_users }}</span>
+  </a>
   {% for score in sinta_options %}
   <div class="stat-card">
     <span class="badge sinta sinta-{{ score }}">{{ score }}</span>

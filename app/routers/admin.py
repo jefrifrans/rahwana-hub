@@ -81,6 +81,7 @@ def dashboard(
             "admin": admin,
             "active": "dashboard",
             "total": crud.count_journals(db),
+            "total_users": crud.count_users(db),
             "by_sinta": crud.count_by_sinta(db),
             "sinta_options": SINTA_OPTIONS,
         },
