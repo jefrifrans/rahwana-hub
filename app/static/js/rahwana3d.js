@@ -45,7 +45,7 @@ function init(panel, canvas) {
     ok(t);
   }, undefined, fail));
 
-  // data-figure = figur lain (mis. Sinta di /sumbangan). Bila file figur belum ada,
+  // data-figure = figur lain (mis. Sinta di /donasi). Bila file figur belum ada,
   // latar bulan & awan tetap tampil tanpa figur.
   const figure = load(panel.dataset.figure || DIR + "rahwana-figure.png").catch(() =>
     panel.dataset.shape === "sinta" ? load(drawSinta().toDataURL()) : null);

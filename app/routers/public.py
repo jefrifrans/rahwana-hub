@@ -6,7 +6,7 @@ scroll); setelah itu hasil diganti ajakan daftar/masuk (dicek di server).
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from .. import auth, crud
@@ -41,10 +41,15 @@ def landing_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
-@router.get("/sumbangan", response_class=HTMLResponse)
+@router.get("/sumbangan", include_in_schema=False)
+def donation_old():
+    return RedirectResponse("/donasi", status_code=301)  # tautan lama
+
+
+@router.get("/donasi", response_class=HTMLResponse)
 def donation_page(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse(
-        request, "user/sumbangan.html",
+        request, "user/donasi.html",
         {"current_user": auth.get_current_user(request, db)},
     )
 

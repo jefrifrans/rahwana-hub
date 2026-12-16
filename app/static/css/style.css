@@ -598,7 +598,7 @@ body.admin { display: flex; min-height: 100vh; background: var(--cream); }
   .wa-float-label { display: none; }
 }
 
-/* ===== Sumbangan ===== */
+/* ===== Donasi ===== */
 .donasi-wrap { max-width: 560px; margin: 0 auto; padding: 2rem 1.5rem 3rem; display: grid; gap: 1.5rem; align-items: stretch; }
 .donasi-wrap:has(.is-3d) { max-width: 880px; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
 .donasi-3d:not(.is-3d) { display: none; }
