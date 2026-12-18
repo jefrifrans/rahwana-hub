@@ -134,6 +134,33 @@ def contact_info(r):
     return " | ".join(vals) or None
 
 
+def apply_sinta(src, db, by_issn, by_name):
+    """Tabel sinta_journals (garuda.db) -> sinta_score "S1".."S6". Data SINTA menimpa
+    skor lama; rank kosong (tidak terakreditasi) dilewati. Jurnal SINTA yang belum ada
+    ditambah (bidang_ilmu dikosongkan: subject SINTA beda taksonomi)."""
+    n_set = n_add = 0
+    for r in src.execute("SELECT * FROM sinta_journals WHERE rank != ''"):
+        skor = f"S{r['rank']}"
+        keys = [k for k in (issn_key(r["issn"]), issn_key(r["eissn"])) if k]
+        nama = clean(r["nama"])
+        j = next((by_issn[k] for k in keys if k in by_issn), None) if keys else by_name.get((nama or "").lower())
+        if j is None:
+            if not nama:
+                continue
+            j = Journal(nama_jurnal=nama, penerbit=clean(r["affiliation"]), issn=fmt_issn(r["issn"]),
+                        e_issn=fmt_issn(r["eissn"]), url=clean(r["website"]))
+            db.add(j)
+            n_add += 1
+            for k in keys:
+                by_issn[k] = j
+            if not keys:
+                by_name[nama.lower()] = j
+        if j.sinta_score != skor:
+            j.sinta_score = skor
+            n_set += 1
+    return n_set, n_add
+
+
 def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
     covers_dir = Path(covers_dir)
     COVER_DIR.mkdir(parents=True, exist_ok=True)
@@ -201,9 +228,11 @@ def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
         if not keys:
             by_name[nama.lower()] = j
 
+    s_set, s_add = apply_sinta(src, db, by_issn, by_name)
     db.commit()
     db.close()
     print(f"Garuda: {len(rows)} baris | ditambah {added} | dilengkapi {updated} | cover disalin {covers}")
+    print(f"SINTA: peringkat diisi {s_set} | jurnal SINTA-saja ditambah {s_add}")
 
 
 if __name__ == "__main__":
