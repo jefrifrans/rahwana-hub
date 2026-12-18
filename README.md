@@ -1,4 +1,4 @@
-# Database Jurnal Indonesia (MVP)
+# Database Jurnal Indonesia
 
 Aplikasi web untuk mengelola & mencari database jurnal ilmiah Indonesia.
 Area publik untuk pencarian (tanpa login) + panel admin untuk CRUD jurnal.
