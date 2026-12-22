@@ -17,3 +17,5 @@ seed_journals.py
 # Data hasil scraper Garuda (besar, tidak di-commit)
 covers/
 *.db.bak*
+.env.cpanel
+env-cpanel.txt
