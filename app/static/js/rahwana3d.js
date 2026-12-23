@@ -81,7 +81,13 @@ function init(panel, canvas) {
 
     resize();
     panel.classList.add("is-3d");
-    reduceMotion ? render() : renderer.setAnimationLoop(tick);
+    if (reduceMotion) return render();
+    // Hemat baterai: animasi berhenti saat panel di luar layar atau tab tersembunyi.
+    let onScreen = true;
+    const sync = () => renderer.setAnimationLoop(onScreen && !document.hidden ? tick : null);
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(panel);
+    document.addEventListener("visibilitychange", sync);
+    sync();
   }).catch((e) => console.warn("rahwana3d:", e)); // gagal muat: <img> asli tetap tampil
 
   // Interaksi: miring mengikuti kursor, drag untuk memutar.
@@ -98,9 +104,9 @@ function init(panel, canvas) {
   panel.addEventListener("pointercancel", endDrag);
   panel.addEventListener("pointerleave", () => { tiltX = tiltY = 0; });
 
-  const clock = new THREE.Clock();
+  const t0 = performance.now();
   function tick() {
-    const t = clock.getElapsedTime();
+    const t = (performance.now() - t0) / 1000;
     if (dragX === null) { spin += spinVel; spinVel *= 0.95; spin *= 0.97; } // kembali menghadap depan
     const targetY = Math.sin(t * 0.6) * 0.25 + tiltY + spin;
     puppet.rotation.y += (targetY - puppet.rotation.y) * 0.08;

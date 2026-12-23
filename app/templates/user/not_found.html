@@ -1,11 +1,8 @@
+{% from "user/_head.html" import head with context %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jurnal tidak ditemukan · Rahwana</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+{{ head("Jurnal tidak ditemukan · Rahwana", "", noindex=True) }}
 </head>
 <body class="public">
   {% include "user/_header.html" %}
@@ -16,6 +13,7 @@
       <a href="/cari" class="btn btn-primary">← Kembali ke pencarian</a>
     </div>
   </main>
+  {% include "user/_footer.html" %}
   {% include "user/_wa.html" %}
 </body>
 </html>

@@ -1,11 +1,8 @@
+{% from "user/_head.html" import head with context %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Masuk · Rahwana</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+{{ head("Masuk · Rahwana", "", noindex=True) }}
 </head>
 <body class="login-page">
   <div class="login-card">

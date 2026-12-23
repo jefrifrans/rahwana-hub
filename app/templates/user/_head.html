@@ -1,0 +1,32 @@
+{# Isi <head> bersama halaman publik: title, description, canonical, Open Graph, robots.
+   Pakai: {% from "user/_head.html" import head with context %} lalu {{ head("Judul", "Deskripsi") }}.
+   Tambahan (mis. JSON-LD): {% call head(...) %}...{% endcall %}.
+   site_url / canonical_url / abs_url dari app/templating.py; fallback ke request bila belum ada. #}
+{% macro head(title, description="", noindex=False, og_type="website") %}
+{%- set base = site_url if site_url is defined and site_url else (request.base_url | string).rstrip("/") -%}
+{%- set canon = canonical_url if canonical_url is defined and canonical_url else (request.url | string) -%}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  {% if description %}<meta name="description" content="{{ description }}">{% endif %}
+  {% if noindex %}<meta name="robots" content="noindex, follow">{% else %}<link rel="canonical" href="{{ canon }}">{% endif %}
+  {# theme-color tidak bisa memakai var() CSS; nilainya = --coffee-dark #}
+  <meta name="theme-color" content="#4A3428">
+  <meta property="og:site_name" content="Rahwana">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:type" content="{{ og_type }}">
+  <meta property="og:title" content="{{ title }}">
+  {% if description %}<meta property="og:description" content="{{ description }}">{% endif %}
+  <meta property="og:url" content="{{ canon }}">
+  <meta property="og:image" content="{{ base }}/static/uploads/img/rahwana.png">
+  <meta property="og:image:width" content="1122">
+  <meta property="og:image:height" content="1402">
+  <meta property="og:image:alt" content="Ilustrasi wayang Rahwana">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% if caller is defined %}{{ caller() }}{% endif %}
+{%- endmacro %}
+
+{# JSON-LD: data, bukan skrip yang dijalankan, jadi tidak diblokir CSP script-src. #}
+{% macro json_ld(data) %}<script type="application/ld+json">{{ data | tojson }}</script>{% endmacro %}

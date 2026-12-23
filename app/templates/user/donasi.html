@@ -1,11 +1,8 @@
+{% from "user/_head.html" import head with context %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Donasi · Rahwana</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+{{ head("Donasi · Rahwana", "Dukung biaya server dan pengembangan Rahwana lewat donasi QRIS.") }}
 </head>
 <body class="public">
   {% include "user/_header.html" %}
@@ -24,15 +21,13 @@
         <li>Scan kode QRIS di bawah</li>
         <li>Masukkan nominal sesukamu</li>
       </ol>
-      <img src="/static/img/qris.jpeg" alt="Kode QRIS untuk donasi Rahwana-Hub" class="donasi-qris" width="320" height="320">
+      <img src="/static/img/qris.jpeg" alt="Kode QRIS untuk donasi Rahwana-Hub" class="donasi-qris" width="320" height="320" decoding="async">
       <a href="/static/img/qris.jpeg" download="qris-rahwana.jpeg" class="btn btn-ghost">Unduh QRIS</a>
       <p class="donasi-note">Terima kasih atas dukunganmu 🙏</p>
     </section>
   </main>
-  <footer class="public-footer">
-    <p><strong>Rahwana-Hub</strong></p>
-  </footer>
+  {% include "user/_footer.html" %}
   {% include "user/_wa.html" %}
-  <script type="module" src="/static/js/rahwana3d.js"></script>
+  <script src="/static/js/main.js"></script>
 </body>
 </html>

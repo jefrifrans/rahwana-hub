@@ -1,0 +1,9 @@
+{% set _bidang = bidang_options if bidang_options is defined else ["Teknik", "Sains", "Kedokteran", "Sosial Humaniora", "Ekonomi", "Pendidikan", "Hukum", "Pertanian"] %}
+<footer class="public-footer">
+  <nav class="footer-nav" aria-label="Tautan situs">
+    <a href="/cari">Cari jurnal</a>
+    {% for b in _bidang %}<a href="/cari?bidang={{ b | urlencode }}">{{ b }}</a>{% endfor %}
+    <a href="/donasi">Donasi</a>
+  </nav>
+  <p><strong>Rahwana</strong> · Database Jurnal Ilmiah Indonesia</p>
+</footer>

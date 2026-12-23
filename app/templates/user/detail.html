@@ -1,11 +1,46 @@
+{% from "user/_head.html" import head, json_ld with context %}
+{% set j = journal %}
+{% set bidang_list = (j.bidang_ilmu or "").split(",") | map("trim") | select | list %}
+{% set b1 = bidang_list[0] if bidang_list else "" %}
+{% set suffix = " · Rahwana" %}
+{# Title < 60 karakter: buang bidang, lalu SINTA, lalu potong nama bila masih kepanjangan. #}
+{% set cands = [] %}
+{% if j.sinta_score and b1 %}{% set _ = cands.append(j.nama_jurnal ~ " · SINTA " ~ j.sinta_score ~ ", " ~ b1 ~ suffix) %}{% endif %}
+{% if j.sinta_score %}{% set _ = cands.append(j.nama_jurnal ~ " · SINTA " ~ j.sinta_score ~ suffix) %}{% elif b1 %}{% set _ = cands.append(j.nama_jurnal ~ " · " ~ b1 ~ suffix) %}{% endif %}
+{% set _ = cands.append(j.nama_jurnal ~ suffix) %}
+{% set ns = namespace(title="") %}
+{% for t in cands %}{% if not ns.title and t | length < 60 %}{% set ns.title = t %}{% endif %}{% endfor %}
+{% if not ns.title %}{% set ns.title = j.nama_jurnal[:59 - suffix | length - 1].rstrip() ~ "…" ~ suffix %}{% endif %}
+{# Description < 155 karakter: fakta (SINTA, ISSN, biaya) diutamakan, nama dipotong bila perlu. #}
+{% set facts = [] %}
+{% if j.sinta_score %}{% set _ = facts.append("SINTA " ~ j.sinta_score) %}{% endif %}
+{% if j.issn %}{% set _ = facts.append("ISSN " ~ j.issn) %}{% elif j.e_issn %}{% set _ = facts.append("E-ISSN " ~ j.e_issn) %}{% endif %}
+{% if j.fee %}{% set _ = facts.append("biaya publikasi " ~ j.fee) %}{% endif %}
+{% if bidang_list %}{% set _ = facts.append("bidang " ~ bidang_list | join(", ")) %}{% endif %}
+{% set facts_txt = (facts | join(", ") ~ ".") if facts else "" %}
+{% set facts_txt = facts_txt[:1] | upper ~ facts_txt[1:] %}
+{% set who = j.nama_jurnal ~ (", terbitan " ~ j.penerbit if j.penerbit else "") ~ "." %}
+{% set room = 154 - (facts_txt | length) - 1 %}
+{% set who = who if who | length <= room else (who | truncate(room if room > 20 else 20, False, "…", 0)) %}
+{% set page_desc = ((who ~ " " ~ facts_txt) | trim) | truncate(154, False, "…", 0) %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ journal.nama_jurnal }} · Rahwana</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+{% call head(ns.title, page_desc, og_type="article") %}
+  {% set home = (abs_url("/") if abs_url is defined else (request.base_url | string)).rstrip("/") %}
+  {% set page_url = canonical_url if canonical_url is defined and canonical_url else home ~ "/journals/" ~ j.id %}
+  {% set periodical = {"@type": "Periodical", "name": j.nama_jurnal, "url": page_url, "inLanguage": "id"} %}
+  {% set issns = [j.issn, j.e_issn] | select | list %}
+  {% if issns %}{% set _ = periodical.update({"issn": issns if issns | length > 1 else issns[0]}) %}{% endif %}
+  {% if j.penerbit %}{% set _ = periodical.update({"publisher": {"@type": "Organization", "name": j.penerbit}}) %}{% endif %}
+  {% if j.url %}{% set _ = periodical.update({"sameAs": j.url}) %}{% endif %}
+  {% if bidang_list %}{% set _ = periodical.update({"about": bidang_list}) %}{% endif %}
+  {% set crumbs = [{"@type": "ListItem", "position": 1, "name": "Beranda", "item": home ~ "/"},
+                   {"@type": "ListItem", "position": 2, "name": "Cari jurnal", "item": home ~ "/cari"}] %}
+  {% if b1 %}{% set _ = crumbs.append({"@type": "ListItem", "position": 3, "name": b1, "item": home ~ "/cari?bidang=" ~ (b1 | urlencode)}) %}{% endif %}
+  {% set _ = crumbs.append({"@type": "ListItem", "position": crumbs | length + 1, "name": j.nama_jurnal, "item": page_url}) %}
+  {{ json_ld({"@context": "https://schema.org", "@graph": [periodical, {"@type": "BreadcrumbList", "itemListElement": crumbs}]}) }}
+{% endcall %}
 </head>
 <body class="public">
   {% include "user/_header.html" %}
@@ -16,7 +51,7 @@
     <div class="detail-card">
       <div class="detail-cover">
         {% if journal.cover_image %}
-        <img src="/static/uploads/covers/{{ journal.cover_image }}" alt="Cover {{ journal.nama_jurnal }}">
+        <img src="/static/uploads/covers/{{ journal.cover_image }}" alt="Cover {{ journal.nama_jurnal }}" width="260" height="347" decoding="async">
         {% else %}
         <span class="cover-ph-lg">{{ journal.nama_jurnal | initials }}</span>
         {% endif %}
@@ -63,9 +98,7 @@
     </div>
   </main>
 
-  <footer class="public-footer">
-    <p><strong>Rahwana</strong> · Database Jurnal Ilmiah Indonesia</p>
-  </footer>
+  {% include "user/_footer.html" %}
 
   <script src="/static/js/main.js"></script>
   {% include "user/_wa.html" %}

@@ -1,11 +1,8 @@
+{% from "user/_head.html" import head with context %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Riwayat pencarian · Rahwana</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+{{ head("Riwayat pencarian · Rahwana", "", noindex=True) }}
 </head>
 <body class="public">
   {% include "user/_header.html" %}
@@ -48,9 +45,7 @@
     {% endif %}
   </main>
 
-  <footer class="public-footer">
-    <p><strong>Rahwana</strong> · Database Jurnal Ilmiah Indonesia</p>
-  </footer>
+  {% include "user/_footer.html" %}
 
   <script src="/static/js/main.js"></script>
   {% include "user/_wa.html" %}

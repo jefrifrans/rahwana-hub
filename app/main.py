@@ -20,7 +20,7 @@ from .auth import (
     new_csrf_token, redirect_to_login, redirect_to_user_login,
 )
 from .database import Base, engine
-from .routers import admin, public, user
+from .routers import admin, public, seo, user
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -115,6 +115,21 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
+# Halaman privat/utilitas jangan diindeks mesin pencari (tambahan robots.txt,
+# karena URL yang di-Disallow tetap bisa muncul di hasil pencarian).
+NOINDEX_PREFIXES = ("/admin", "/akun", "/api/")
+NOINDEX_PATHS = {"/masuk", "/daftar", "/keluar"}
+
+
+@app.middleware("http")
+async def add_noindex_header(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith(NOINDEX_PREFIXES) or path in NOINDEX_PATHS:
+        response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
 @app.middleware("http")
 async def ensure_csrf_cookie(request: Request, call_next):
     # Pastikan cookie CSRF ada agar JS bisa membacanya & mengirim di header.
@@ -133,6 +148,7 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(user.router)
+app.include_router(seo.router)
 
 
 @app.on_event("startup")

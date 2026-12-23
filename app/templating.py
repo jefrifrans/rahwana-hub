@@ -6,6 +6,9 @@ import re
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
+
+from . import seo
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
@@ -55,3 +58,21 @@ def split_contacts(info: str | None) -> dict:
 
 templates.env.filters["initials"] = journal_initials
 templates.env.filters["contacts"] = split_contacts
+
+
+# ---------- SEO: URL absolut di semua template ----------
+
+@pass_context
+def _abs_url(ctx, path: str = "/") -> str:
+    return seo.absolute_url(ctx.get("request"), path)
+
+
+def _seo_context(request) -> dict:
+    return {
+        "site_url": seo.site_url(request),
+        "canonical_url": seo.absolute_url(request, seo.canonical_path(request)),
+    }
+
+
+templates.env.globals["abs_url"] = _abs_url
+templates.context_processors.append(_seo_context)
