@@ -1,11 +1,9 @@
+{% from "user/_journal_table.html" import journal_table %}
+{% from "user/_head.html" import head with context %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bookmark saya · Rahwana</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+{{ head("Bookmark saya · Rahwana", "", noindex=True) }}
 </head>
 <body class="public">
   {% include "user/_header.html" %}
@@ -20,35 +18,16 @@
     </div>
 
     {% if journals %}
-    <div class="card-grid">
-      {% for j in journals %}
-      <a class="journal-card" href="/journals/{{ j.id }}">
-        <div class="card-cover">
-          {% if j.cover_image %}
-          <img src="/static/uploads/covers/{{ j.cover_image }}" alt="Cover {{ j.nama_jurnal }}" loading="lazy">
-          {% else %}
-          <span class="cover-ph-lg">{{ j.nama_jurnal | initials }}</span>
-          {% endif %}
-          {% if j.sinta_score %}<span class="badge sinta sinta-{{ j.sinta_score }} card-badge">{{ j.sinta_score }}</span>{% endif %}
-        </div>
-        <div class="card-body">
-          <h3>{{ j.nama_jurnal }}</h3>
-          {% if j.penerbit %}<p class="card-pub">{{ j.penerbit }}</p>{% endif %}
-        </div>
-      </a>
-      {% endfor %}
-    </div>
+    {{ journal_table(journals) }}
     {% else %}
     <div class="empty-state">
-      <p>Belum ada bookmark. Buka halaman jurnal dan klik ☆ Bookmark untuk menyimpannya.</p>
+      <p>Belum ada bookmark.</p>
       <a href="/cari" class="btn btn-primary">Cari jurnal</a>
     </div>
     {% endif %}
   </main>
 
-  <footer class="public-footer">
-    <p><strong>Rahwana</strong> · Database Jurnal Ilmiah Indonesia</p>
-  </footer>
+  {% include "user/_footer.html" %}
   {% include "user/_wa.html" %}
 </body>
 </html>

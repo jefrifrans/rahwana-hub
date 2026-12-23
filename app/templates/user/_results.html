@@ -1,34 +1,14 @@
+{% from "user/_journal_table.html" import journal_table %}
+{# detected_sinta: SINTA yang dibaca server dari kalimat bebas (mis. "sinta 2" → S2); main.js mengisi dropdown. #}
+<div class="js-detected" hidden data-detected-sinta="{{ detected_sinta or '' }}"></div>
 {% if journals %}
-<div class="results-meta">{{ total }} jurnal ditemukan</div>
-<div class="card-grid">
-  {% for j in journals %}
-  <a class="journal-card" href="/journals/{{ j.id }}">
-    <div class="card-cover">
-      {% if j.cover_image %}
-      <img src="/static/uploads/covers/{{ j.cover_image }}" alt="Cover {{ j.nama_jurnal }}" loading="lazy">
-      {% else %}
-      <span class="cover-ph-lg">{{ j.nama_jurnal | initials }}</span>
-      {% endif %}
-      {% if j.sinta_score %}<span class="badge sinta sinta-{{ j.sinta_score }} card-badge">{{ j.sinta_score }}</span>{% endif %}
-    </div>
-    <div class="card-body">
-      <h3>{{ j.nama_jurnal }}</h3>
-      {% if j.penerbit %}<p class="card-pub">{{ j.penerbit }}</p>{% endif %}
-      <div class="card-meta">
-        {% if j.frequency %}<span>🗓 {{ j.frequency }}</span>{% endif %}
-        {% if j.fee %}
-        <span class="badge fee {{ 'fee-free' if 'gratis' in j.fee|lower or 'free' in j.fee|lower else 'fee-paid' }}">{{ j.fee }}</span>
-        {% endif %}
-      </div>
-    </div>
-  </a>
-  {% endfor %}
-</div>
+<div class="results-meta">{{ total }} jurnal</div>
+{{ journal_table(journals, sortable=True, sort=sort | default("")) }}
 
-{# Infinite scroll: main.js memuat halaman berikutnya saat sentinel terlihat. #}
+{# Infinite scroll: main.js memuat halaman berikutnya saat sentinel terlihat, lalu menempel <tr> ke tbody. #}
 {% if has_next %}<div class="results-loading js-more" data-page="{{ page + 1 }}">Memuat jurnal…</div>{% endif %}
 {% else %}
 <div class="empty-state">
-  <p>Tidak ada jurnal yang cocok dengan pencarianmu.</p>
+  <p>Tidak ada jurnal yang cocok.</p>
 </div>
 {% endif %}

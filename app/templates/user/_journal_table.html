@@ -1,0 +1,43 @@
+{# Tabel jurnal (desktop) yang berubah jadi kartu di HP lewat CSS. Dipakai di /cari dan /akun/bookmark.
+   Seluruh baris bisa diklik: link nama jurnal direntangkan menutupi baris (.row-link::after). #}
+
+{% macro sort_th(key, label, sort, cls="") %}
+{% set state = "ascending" if sort == key else ("descending" if sort == "-" ~ key else "none") %}
+<th scope="col" class="{{ cls }}" aria-sort="{{ state }}">
+  <button type="button" class="sort-btn js-sort" data-sort="{{ key }}">{{ label }}<span class="sort-arrow" aria-hidden="true">{{ "▲" if state == "ascending" else ("▼" if state == "descending" else "↕") }}</span></button>
+</th>
+{% endmacro %}
+
+{% macro journal_rows(journals) %}
+{% for j in journals %}
+<tr>
+  <td class="col-name">
+    <a class="row-link" href="/journals/{{ j.id }}">{{ j.nama_jurnal }}</a>
+    {% if j.penerbit %}<span class="row-pub">{{ j.penerbit }}</span>{% endif %}
+  </td>
+  <td class="col-sinta{{ ' is-empty' if not j.sinta_score }}">{% if j.sinta_score %}<span class="badge sinta sinta-{{ j.sinta_score }}">{{ j.sinta_score }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+  <td class="col-bidang{{ ' is-empty' if not j.bidang_ilmu }}">{{ j.bidang_ilmu or "—" }}</td>
+  <td class="col-freq{{ ' is-empty' if not j.frequency }}">{{ j.frequency or "—" }}</td>
+  <td class="col-fee{{ ' is-empty' if not j.fee }}">{% if j.fee %}<span class="badge fee {{ 'fee-free' if 'gratis' in j.fee|lower or 'free' in j.fee|lower else 'fee-paid' }}">{{ j.fee }}</span>{% else %}—{% endif %}</td>
+  <td class="col-issn{{ ' is-empty' if not (j.issn or j.e_issn) }}" data-label="ISSN">{{ j.issn or j.e_issn or "—" }}</td>
+</tr>
+{% endfor %}
+{% endmacro %}
+
+{% macro journal_table(journals, sortable=False, sort="") %}
+<table class="jtable{{ ' jtable--sortable' if sortable }}">
+  <thead>
+    <tr>
+      {% if sortable %}{{ sort_th("nama", "Nama jurnal", sort, "col-name") }}{{ sort_th("sinta", "SINTA", sort, "col-sinta") }}
+      {% else %}<th scope="col" class="col-name">Nama jurnal</th><th scope="col" class="col-sinta">SINTA</th>{% endif %}
+      <th scope="col" class="col-bidang">Bidang</th>
+      <th scope="col" class="col-freq">Frekuensi</th>
+      <th scope="col" class="col-fee">Biaya</th>
+      <th scope="col" class="col-issn">ISSN</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ journal_rows(journals) }}
+  </tbody>
+</table>
+{% endmacro %}

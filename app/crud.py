@@ -2,6 +2,8 @@
 
 Semua akses DB lewat sini supaya router tetap tipis dan mudah dites.
 """
+import re
+
 from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.orm import Session
 
@@ -31,6 +33,60 @@ def get_journal(db: Session, journal_id: int) -> models.Journal | None:
     return db.get(models.Journal, journal_id)
 
 
+# Urutan yang boleh dipilih user (whitelist). Nilai lain = urutan acak default.
+SORT_OPTIONS = ("nama", "-nama", "sinta", "-sinta")
+
+
+def clean_sort(sort: str | None) -> str | None:
+    sort = (sort or "").strip()
+    return sort if sort in SORT_OPTIONS else None
+
+
+def _sort_order(sort: str) -> tuple:
+    """Klausa ORDER BY untuk nilai `sort` yang sudah lolos whitelist."""
+    J = models.Journal
+    desc = sort.startswith("-")
+    if sort.lstrip("-") == "nama":
+        key = func.lower(J.nama_jurnal)
+        return (key.desc() if desc else key.asc(), J.id)
+    # sinta: jurnal tanpa skor selalu paling akhir, naik maupun turun.
+    # Pakai CASE (bukan NULLS LAST) supaya sama di SQLite & PostgreSQL.
+    no_score = case(
+        (or_(J.sinta_score.is_(None), J.sinta_score == ""), 1), else_=0
+    )
+    key = J.sinta_score
+    return (no_score, key.desc() if desc else key.asc(), J.id)
+
+
+# ---------- Parser kalimat bebas ----------
+
+# "sinta 2", "sinta2", "sinta-2", "s2", "S 2" (1–6). Harus berdiri sendiri: tidak
+# menempel ke huruf/angka/tanda hubung di kiri-kanan (jadi "ps2", "s23", "s2-x",
+# ISSN, atau kata seperti "kurs 2025" tidak kena).
+_SINTA_RE = re.compile(r"(?<![\w-])(?:sinta[\s-]*|s ?)([1-6])(?![\w-])", re.IGNORECASE)
+STOPWORDS = frozenset({"jurnal", "journal", "of", "the", "dan", "and", "ilmiah"})
+_EDGE_PUNCT = ".,;:!?()[]{}\"'"
+
+
+def parse_query(q: str | None) -> tuple[str | None, str | None]:
+    """Pecah kalimat bebas jadi (sisa_q, sinta).
+
+    "jurnal teknik kimia sinta 2" -> ("teknik kimia", "S2"). Kata umum dibuang;
+    kalau tidak ada kata tersisa, sisa_q = None.
+    """
+    if not q:
+        return None, None
+    found = _SINTA_RE.findall(q)
+    sinta = f"S{found[0]}" if found else None
+    rest = _SINTA_RE.sub(" ", q)
+    words = []
+    for w in rest.split():
+        w = w.strip(_EDGE_PUNCT)
+        if w and w.lower() not in STOPWORDS:
+            words.append(w)
+    return (" ".join(words) or None), sinta
+
+
 def search_journals(
     db: Session,
     q: str | None = None,
@@ -41,24 +97,34 @@ def search_journals(
     offset: int = 0,
     newest: bool = False,
     seed: int = 0,
+    sort: str | None = None,
 ) -> tuple[list[models.Journal], int]:
-    """Cari jurnal dengan filter + pagination. Mengembalikan (rows, total)."""
+    """Cari jurnal dengan filter + pagination. Mengembalikan (rows, total).
+
+    `sort` (nama, -nama, sinta, -sinta) menimpa urutan default; nilai lain diabaikan.
+    """
+    sort = clean_sort(sort)
     stmt = select(models.Journal)
 
-    if q:
-        q = q.strip()
-        if IS_SQLITE and len(q) >= 3:  # trigram butuh minimal 3 karakter
-            phrase = '"' + q.replace('"', '""') + '"'
-            fts = text("SELECT rowid FROM journals_fts WHERE journals_fts MATCH :m").bindparams(m=phrase)
+    words = (q or "").split()
+    if words:
+        # Per kata, digabung AND (urutan bebas). Trigram butuh minimal 3 karakter;
+        # kata lebih pendek (dan semua kata di non-SQLite) pakai ILIKE.
+        fts_words = [w for w in words if IS_SQLITE and len(w) >= 3]
+        if fts_words:
+            m = " ".join('"' + w.replace('"', '""') + '"' for w in fts_words)
+            fts = text("SELECT rowid FROM journals_fts WHERE journals_fts MATCH :m").bindparams(m=m)
             stmt = stmt.where(models.Journal.id.in_(fts))
-        else:
-            like = f"%{q}%"
-            stmt = stmt.where(or_(
-                models.Journal.nama_jurnal.ilike(like),
-                models.Journal.penerbit.ilike(like),
-                models.Journal.issn.ilike(like),
-                models.Journal.e_issn.ilike(like),
-            ))
+        for w in words:
+            if w in fts_words:
+                continue
+            like = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            stmt = stmt.where(or_(*(
+                col.ilike(like, escape="\\") for col in (
+                    models.Journal.nama_jurnal, models.Journal.penerbit,
+                    models.Journal.issn, models.Journal.e_issn,
+                )
+            )))
     if sinta:
         stmt = stmt.where(models.Journal.sinta_score == sinta)
     if bidang:
@@ -77,7 +143,9 @@ def search_journals(
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
     # newest: id autoincrement = urutan input, pakai PK supaya tidak sort 29rb baris.
-    if newest:
+    if sort:
+        order = _sort_order(sort)
+    elif newest:
         order = (models.Journal.id.desc(),)
     else:
         # Acak stabil per seed (halaman berikutnya konsisten), selang-seling
@@ -124,6 +192,15 @@ def delete_journal(db: Session, journal: models.Journal) -> None:
 
 def count_journals(db: Session) -> int:
     return db.scalar(select(func.count()).select_from(models.Journal)) or 0
+
+
+def journal_sitemap_rows(db: Session, limit: int, offset: int = 0) -> list[tuple]:
+    """(id, updated_at) jurnal urut id, untuk sitemap. Hanya 2 kolom supaya ringan."""
+    stmt = (
+        select(models.Journal.id, models.Journal.updated_at)
+        .order_by(models.Journal.id).limit(limit).offset(offset)
+    )
+    return [tuple(r) for r in db.execute(stmt).all()]
 
 
 def count_users(db: Session) -> int:

@@ -34,6 +34,12 @@
     const fee = document.getElementById("fee");
     const seed = Math.floor(Math.random() * 1e6); // urutan acak tetap selama halaman terbuka
     let gen = 0; // naik tiap filter berubah → respons lama (basi) dibuang
+    let timer; // debounce ketik
+    let sort = ""; // "", "nama", "-nama", "sinta", "-sinta" (kosong = acak)
+    let autoSinta = ""; // nilai dropdown SINTA yang diisi dari kalimat bebas (bukan pilihan user)
+    // Sama dengan _SINTA_RE di app/crud.py: "sinta 2", "sinta-2", "s2", "S 2"; tidak menempel ke
+    // huruf/angka/tanda hubung ("ps2", "s23", ISSN aman). \p{L}\p{N}_ = \w Unicode seperti Python.
+    const SINTA_IN_Q = /(?<![\p{L}\p{N}_-])(?:sinta[\s-]*|s ?)([1-6])(?![\p{L}\p{N}_-])/giu;
 
     function params(page) {
       const p = new URLSearchParams();
@@ -41,6 +47,7 @@
       if (sinta.value) p.set("sinta", sinta.value);
       if (bidang.value) p.set("bidang", bidang.value);
       if (fee.value) p.set("fee", fee.value);
+      if (sort) p.set("sort", sort);
       p.set("page", page);
       p.set("seed", seed);
       return p;
@@ -65,6 +72,8 @@
         const html = await res.text();
         if (my !== gen) return;
         results.innerHTML = html;
+        applyDetected();
+        applySort();
         watchSentinel();
       } catch (e) {
         if (my === gen) results.innerHTML = '<div class="empty-state">Gagal memuat data. Coba lagi.</div>';
@@ -82,7 +91,8 @@
         if (my !== gen) return;
         const wall = tpl.content.querySelector(".js-wall"); // kuota gratis habis
         if (wall) { sentinel.replaceWith(wall); return; }
-        results.querySelector(".card-grid").append(...tpl.content.querySelectorAll(".journal-card"));
+        const tbody = results.querySelector(".jtable tbody");
+        if (tbody) tbody.append(...tpl.content.querySelectorAll(".jtable tbody tr"));
         const next = tpl.content.querySelector(".js-more");
         if (next) { sentinel.replaceWith(next); watchSentinel(); } else sentinel.remove();
       } catch (e) {
@@ -93,10 +103,61 @@
       }
     }
 
-    function reload() { load(); }
+    // h1 ikut filter bidang/SINTA (judul awal dari server untuk ?bidang= / ?sinta=).
+    const title = document.querySelector(".js-search-title");
+    function syncTitle() {
+      if (!title) return;
+      const b = bidang.value, s = sinta.value;
+      title.textContent = b || s ? ["Jurnal", b, s && "SINTA " + s].filter(Boolean).join(" ") : title.dataset.default;
+    }
+
+    function reload() { syncTitle(); load(); }
+
+    // Server membaca "sinta 2" di kotak cari → tampilkan sebagai filter aktif.
+    // Mengisi .value tidak memicu "change", jadi tidak ada reload ganda; teks cari tidak diubah.
+    function applyDetected() {
+      const d = results.querySelector(".js-detected")?.dataset.detectedSinta || "";
+      if (!d || sinta.value || ![...sinta.options].some((o) => o.value === d)) return;
+      sinta.value = autoSinta = d;
+      syncTitle();
+    }
+
+    // Header Nama/SINTA: naik → turun → kembali acak. Panah & aria-sort ikut status aktif.
+    function applySort() {
+      results.querySelectorAll(".js-sort").forEach((btn) => {
+        const key = btn.dataset.sort;
+        const state = sort === key ? "ascending" : sort === "-" + key ? "descending" : "none";
+        btn.closest("th").setAttribute("aria-sort", state);
+        btn.querySelector(".sort-arrow").textContent = state === "ascending" ? "▲" : state === "descending" ? "▼" : "↕";
+      });
+    }
+    results.addEventListener("click", (e) => {
+      const btn = e.target.closest(".js-sort");
+      if (!btn) return;
+      const key = btn.dataset.sort;
+      sort = sort === key ? "-" + key : sort === "-" + key ? "" : key;
+      load();
+    });
+
+    // Header tabel menempel tepat di bawah bar cari yang juga menempel.
+    if (searchForm && "ResizeObserver" in window) {
+      new ResizeObserver(() => {
+        document.documentElement.style.setProperty("--sticky-top", searchForm.offsetHeight + "px");
+      }).observe(searchForm);
+    }
     function debounced() { clearTimeout(timer); timer = setTimeout(reload, 300); }
 
-    q.addEventListener("input", debounced);
+    q.addEventListener("input", () => {
+      // Teks berubah: lepas SINTA otomatis agar server membaca ulang kalimatnya.
+      if (autoSinta && sinta.value === autoSinta) sinta.value = "";
+      autoSinta = "";
+      debounced();
+    });
+    // Dropdown SINTA diubah user setelah terisi otomatis: buang "sinta N" dari kotak cari
+    // supaya pilihan dropdown yang berlaku (dan tidak terisi lagi saat dikosongkan).
+    sinta.addEventListener("change", () => {
+      if (autoSinta) { q.value = q.value.replace(SINTA_IN_Q, " ").replace(/\s+/g, " ").trim(); autoSinta = ""; }
+    });
     [sinta, bidang, fee].forEach((el) => el.addEventListener("change", reload));
 
     // Chip "Populer" → set filter bidang (klik ulang untuk toggle mati).
@@ -122,8 +183,27 @@
       });
     }
     if (url.has("fee")) fee.value = url.get("fee");
+    if (/^-?(nama|sinta)$/.test(url.get("sort") || "")) sort = url.get("sort");
 
     load();
+  }
+
+  /* ---------- Scene 3D (three.js) ditunda ---------- */
+  // Dimuat setelah halaman selesai & panel terlihat, supaya tidak menahan LCP.
+  const panel3d = document.querySelector(".lp-kayon-panel");
+  if (panel3d) {
+    const start = () => import("/static/js/rahwana3d.js").catch(() => {});
+    const whenVisible = () => {
+      // Panel donasi disembunyikan sampai 3D siap, jadi tidak bisa ditunggu terlihat.
+      if (!panel3d.offsetParent || !("IntersectionObserver" in window)) return start();
+      const io = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); }
+      });
+      io.observe(panel3d);
+    };
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    if (document.readyState === "complete") idle(whenVisible);
+    else window.addEventListener("load", () => idle(whenVisible), { once: true });
   }
 
   /* ---------- Sidebar mobile toggle ---------- */
