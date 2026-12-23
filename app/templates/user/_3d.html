@@ -1,0 +1,8 @@
+{# Atribut panel 3D: URL ber-versi (asset) untuk modul, three.js, dan tekstur, dibaca main.js & rahwana3d.js. #}
+{% macro attrs() -%}
+{%- set tex = {} -%}
+{%- for n in ["moon", "cloud-0", "cloud-1", "cloud-2", "cloud-3", "ground", "rahwana-figure"] -%}
+{%- set _ = tex.update({n: asset("/static/img/hero/" ~ n ~ ".webp")}) -%}
+{%- endfor -%}
+data-module="{{ asset('/static/js/rahwana3d.js') }}" data-three="{{ asset('/static/js/vendor/three.min.js') }}" data-tex='{{ tex | tojson }}'
+{%- endmacro %}

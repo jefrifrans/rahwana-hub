@@ -189,10 +189,18 @@
   }
 
   /* ---------- Scene 3D (three.js) ditunda ---------- */
-  // Dimuat setelah halaman selesai & panel terlihat, supaya tidak menahan LCP.
+  // HP/tablet (<1024px) & prefers-reduced-motion: tidak memuat three.js, cukup gambar webp statis.
+  // Desktop: muat setelah idle atau interaksi pertama, dan hanya saat panel terlihat.
+  // Gambar statis tetap jadi LCP; kanvas 3D menindihnya (position: absolute) tanpa geser layout.
   const panel3d = document.querySelector(".lp-kayon-panel");
-  if (panel3d) {
-    const start = () => import("/static/js/rahwana3d.js").catch(() => {});
+  const want3d = matchMedia("(min-width: 1024px)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (panel3d && want3d) {
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      import(panel3d.dataset.module || "/static/js/rahwana3d.js").catch(() => {});
+    };
     const whenVisible = () => {
       // Panel donasi disembunyikan sampai 3D siap, jadi tidak bisa ditunggu terlihat.
       if (!panel3d.offsetParent || !("IntersectionObserver" in window)) return start();
@@ -201,9 +209,19 @@
       });
       io.observe(panel3d);
     };
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
-    if (document.readyState === "complete") idle(whenVisible);
-    else window.addEventListener("load", () => idle(whenVisible), { once: true });
+    let armed = false;
+    const arm = () => {
+      if (armed) return;
+      armed = true;
+      events.forEach((ev) => removeEventListener(ev, arm));
+      whenVisible();
+    };
+    const events = ["scroll", "pointermove", "pointerdown", "keydown", "touchstart"];
+    events.forEach((ev) => addEventListener(ev, arm, { once: true, passive: true }));
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+    const onLoad = () => idle(arm, { timeout: 4000 });
+    if (document.readyState === "complete") onLoad();
+    else addEventListener("load", onLoad, { once: true });
   }
 
   /* ---------- Sidebar mobile toggle ---------- */

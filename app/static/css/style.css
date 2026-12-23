@@ -9,6 +9,7 @@
   --cream: #F5F0E9;       /* background */
   --gold: #B08D57;        /* aksen gilding wayang (dipakai hemat) */
   --gold-soft: #d8bf94;
+  --wa: #25D366;          /* hijau brand WhatsApp (tombol konsultasi) */
   --ink: #3E2C23;         /* teks */
   --ink-soft: #7a6355;
   --card: #ffffff;
@@ -77,13 +78,14 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -.01em; }
   padding: .2rem .6rem; border-radius: 999px;
   font-size: .74rem; font-weight: 700; letter-spacing: .02em;
 }
-.badge.sinta { color: #fff; }
-.sinta-S1 { background: #4A3428; }
-.sinta-S2 { background: #6F4E37; }
-.sinta-S3 { background: #8a6446; }
-.sinta-S4 { background: #A67B5B; }
-.sinta-S5 { background: #bd946f; }
-.sinta-S6 { background: #C89F7B; color: #4A3428; }
+/* Gelap → terang sesuai peringkat; semua pasangan teks/latar ≥4.5:1. */
+.badge.sinta { color: var(--card); }
+.sinta-S1 { background: var(--coffee-dark); }
+.sinta-S2 { background: var(--coffee); }
+.sinta-S3 { background: var(--ink-soft); }
+.badge.sinta-S4 { background: var(--accent-light); color: var(--coffee-dark); }
+.badge.sinta-S5 { background: var(--gold-soft); color: var(--coffee-dark); }
+.badge.sinta-S6 { background: var(--line); color: var(--coffee-dark); }
 .badge.fee { border: 1px solid transparent; }
 .fee-free { background: #e5efdd; color: #40632c; }
 .fee-paid { background: #f0e5d8; color: #7a5230; }
@@ -437,9 +439,8 @@ a.stat-card { text-decoration: none; }
 
 .lp-eyebrow {
   display: inline-block; font-size: .74rem; font-weight: 800;
-  letter-spacing: .18em; text-transform: uppercase; color: var(--gold);
+  letter-spacing: .18em; text-transform: uppercase; color: var(--coffee);
 }
-.lp-eyebrow.gold { color: var(--gold); }
 
 /* ---------- Gunungan / kayon (SVG signature) ---------- */
 .gunungan { display: block; }
@@ -461,7 +462,7 @@ a.stat-card { text-decoration: none; }
 }
 .lp-title em {
   font-style: normal; position: relative; white-space: nowrap;
-  background: linear-gradient(120deg, var(--gold), var(--coffee));
+  background: linear-gradient(120deg, var(--accent), var(--coffee));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .lp-lead { font-size: 1.12rem; color: var(--ink-soft); max-width: 46ch; margin: 0 0 1.8rem; }
@@ -503,7 +504,7 @@ a.stat-card { text-decoration: none; }
 .lp-kayon-caption {
   z-index: 2;
   position: absolute; bottom: 1.1rem; left: 0; right: 0; text-align: center;
-  font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold);
+  font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft);
 }
 
 /* ---------- Section shell ---------- */
@@ -529,7 +530,7 @@ a.stat-card { text-decoration: none; }
   background: linear-gradient(135deg, #f2e7d7, #e6d3ba);
 }
 .lp-bidang-name { font-weight: 700; font-size: 1.02rem; margin: 0; }
-.lp-bidang-go { font-size: .82rem; color: var(--gold); font-weight: 600; margin-top: auto; }
+.lp-bidang-go { font-size: .82rem; color: var(--coffee); font-weight: 600; margin-top: auto; }
 
 /* ---------- Kenapa ---------- */
 .lp-why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
@@ -573,8 +574,8 @@ a.stat-card { text-decoration: none; }
   position: absolute; width: 260px; height: auto; top: 50%; left: 50%;
   transform: translate(-50%, -50%); opacity: .1; pointer-events: none;
 }
-.lp-band-btn { position: relative; background: var(--gold); color: var(--coffee-dark); font-weight: 800; }
-.lp-band-btn:hover { background: var(--gold-soft); }
+.lp-band-btn { position: relative; background: var(--gold-soft); color: var(--coffee-dark); font-weight: 800; }
+.lp-band-btn:hover { background: var(--cream-deep); }
 
 /* ---------- Motion ---------- */
 @keyframes lp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
@@ -653,10 +654,11 @@ a.stat-card { text-decoration: none; }
   position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1000;
   display: inline-flex; align-items: center; gap: .55rem;
   padding: .7rem 1.1rem .7rem .8rem; border-radius: 999px;
-  background: #25d366; color: #fff; font-weight: 700; font-size: .9rem;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .2); transition: transform .2s, box-shadow .2s;
+  background: var(--wa); color: var(--coffee-dark); font-weight: 700; font-size: .9rem; /* kontras 5.8:1 */
+  box-shadow: 0 6px 20px rgba(74, 52, 40, .25); transition: transform .2s, box-shadow .2s;
 }
-.wa-float:hover { color: #fff; text-decoration: none; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, .25); }
+.wa-float:hover { color: var(--coffee-dark); text-decoration: none; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(74, 52, 40, .32); }
+.wa-float:focus-visible { outline: 3px solid var(--coffee-dark); outline-offset: 3px; }
 @media (max-width: 600px) {
   .wa-float { padding: .8rem; }
   .wa-float-label { display: none; }
@@ -667,6 +669,11 @@ a.stat-card { text-decoration: none; }
 .donasi-wrap:has(.is-3d) { max-width: 880px; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
 .donasi-3d:not(.is-3d) { display: none; }
 .donasi-3d { max-width: none; align-self: start; position: sticky; top: 1.5rem; }
+/* Kondisi sama dengan pemuat 3D di main.js: ruang panel disiapkan sejak awal, jadi tidak ada geser layout. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .donasi-wrap { max-width: 880px; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+  .donasi-3d:not(.is-3d) { display: flex; }
+}
 .donasi-card {
   background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
   padding: 2rem 1.75rem; text-align: center; display: flex; flex-direction: column; align-items: center;

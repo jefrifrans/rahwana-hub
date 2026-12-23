@@ -23,8 +23,8 @@
   <meta property="og:image:height" content="1402">
   <meta property="og:image:alt" content="Ilustrasi wayang Rahwana">
   <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/png" href="/static/img/rahwana-logo.png">
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" type="image/png" href="{{ asset('/static/img/rahwana-logo.png') }}">
+  <link rel="stylesheet" href="{{ asset('/static/css/style.css') }}">
   {% if caller is defined %}{{ caller() }}{% endif %}
 {%- endmacro %}
 

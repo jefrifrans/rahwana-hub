@@ -75,4 +75,29 @@ def _seo_context(request) -> dict:
 
 
 templates.env.globals["abs_url"] = _abs_url
+
+
+# ---------- Cache busting file statis ----------
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+def asset(path: str) -> str:
+    """'/static/css/style.css' -> '/static/css/style.css?v=<versi>'.
+
+    Versi = mtime+ukuran file (hex pendek), dibaca tiap panggil (os.stat murah),
+    jadi berubah otomatis setelah file di-upload ulang ke cPanel tanpa perlu
+    restart dan aman untuk banyak proses Passenger. File tidak ada / di luar
+    folder static -> path dikembalikan apa adanya.
+    """
+    if not path.startswith("/static/"):
+        return path
+    target = (STATIC_DIR / path[len("/static/"):]).resolve()
+    if not target.is_relative_to(STATIC_DIR) or not target.is_file():
+        return path
+    st = target.stat()
+    return f"{path}?v={(int(st.st_mtime) ^ st.st_size) & 0xFFFFFFFF:08x}"
+
+
+templates.env.globals["asset"] = asset
 templates.context_processors.append(_seo_context)

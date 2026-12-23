@@ -1,3 +1,4 @@
+{% import "user/_3d.html" as panel3d with context %}
 {% from "user/_head.html" import head, json_ld with context %}
 {% set total_fmt = "{:,}".format(total).replace(",", ".") %}
 {% set faq = [
@@ -15,8 +16,8 @@
 <head>
 {% call head("Rahwana · Cari Jurnal Ilmiah Indonesia Terakreditasi SINTA",
              "Cari " ~ total_fmt ~ " jurnal ilmiah Indonesia. Saring menurut bidang ilmu, peringkat SINTA S1–S6, dan biaya publikasi. Gratis.") %}
-  <link rel="preload" as="image" type="image/webp" href="/static/img/hero/rahwana-hero-400.webp"
-        imagesrcset="/static/img/hero/rahwana-hero-400.webp 400w, /static/img/hero/rahwana-hero-720.webp 720w"
+  <link rel="preload" as="image" type="image/webp" href="{{ asset('/static/img/hero/rahwana-hero-400.webp') }}"
+        imagesrcset="{{ asset('/static/img/hero/rahwana-hero-400.webp') }} 400w, {{ asset('/static/img/hero/rahwana-hero-720.webp') }} 720w"
         imagesizes="(min-width: 1024px) 360px, 260px" fetchpriority="high">
   {% set home = abs_url("/") if abs_url is defined else (request.base_url | string) %}
 {% set faq_ld = [] %}
@@ -49,7 +50,7 @@
 
 <body class="public landing">
   <header class="public-header">
-    <a href="/" class="site-brand"><img src="/static/img/rahwana-logo.png" alt="" class="brand-mark" width="34" height="34"> <span class="lp-brand-text">Rahwana</span></a>
+    <a href="/" class="site-brand"><img src="{{ asset('/static/img/rahwana-logo.png') }}" alt="" class="brand-mark" width="34" height="34"> <span class="lp-brand-text">Rahwana</span></a>
     <nav class="lp-nav">
       <a href="/cari" class="lp-nav-link">Cari Jurnal</a>
       <a href="/donasi" class="lp-nav-link">Donasi</a>
@@ -81,12 +82,12 @@
     </div>
 
     <div class="lp-hero-art" aria-hidden="true">
-      <div class="lp-kayon-panel">
+      <div class="lp-kayon-panel" {{ panel3d.attrs() }}>
         <span class="lp-kayon-glow"></span>
         <picture>
-          <source type="image/webp" srcset="/static/img/hero/rahwana-hero-400.webp 400w, /static/img/hero/rahwana-hero-720.webp 720w"
+          <source type="image/webp" srcset="{{ asset('/static/img/hero/rahwana-hero-400.webp') }} 400w, {{ asset('/static/img/hero/rahwana-hero-720.webp') }} 720w"
                   sizes="(min-width: 1024px) 360px, 260px">
-          <img class="lp-kayon" src="/static/uploads/img/rahwana.png" alt="" width="720" height="900" fetchpriority="high" decoding="async">
+          <img class="lp-kayon" src="{{ asset('/static/uploads/img/rahwana.png') }}" alt="" width="720" height="900" fetchpriority="high" decoding="async">
         </picture>
         <span class="lp-kayon-caption">RAHWANA</span>
       </div>
@@ -172,7 +173,7 @@
 
   {% include "user/_footer.html" %}
 
-  <script src="/static/js/main.js"></script>
+  <script src="{{ asset('/static/js/main.js') }}"></script>
   {% include "user/_wa.html" %}
 </body>
 </html>

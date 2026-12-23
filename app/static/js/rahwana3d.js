@@ -1,12 +1,16 @@
 /* Rahwana 3D — figur wayang (potongan PNG bertebal) di hero landing page,
    dengan bulan & awan bergerak di belakangnya (lapisan dari app/static/img/hero/).
    Progressive enhancement: <img> asli tetap tampil sampai WebGL siap. */
-import * as THREE from "./vendor/three.min.js";
-
+// URL ber-versi (?v=) dikirim template lewat data-three / data-tex (lihat user/_3d.html).
+// three.js hanya di-import di sini, jadi tetap satu salinan modul.
 const panel = document.querySelector(".lp-kayon-panel");
 const canvas = document.createElement("canvas");
 const hasWebGL = !!document.createElement("canvas").getContext("webgl2");
-if (panel && hasWebGL) init(panel, canvas);
+let THREE;
+if (panel && hasWebGL) {
+  THREE = await import(panel.dataset.three || "./vendor/three.min.js");
+  init(panel, canvas);
+}
 
 function init(panel, canvas) {
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,7 +18,7 @@ function init(panel, canvas) {
   canvas.setAttribute("aria-hidden", "true");
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // layar retina: cukup 1.5x, piksel jauh lebih sedikit
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, -0.12, 4.6); // figur sedikit naik, sisakan ruang caption
@@ -27,13 +31,15 @@ function init(panel, canvas) {
   // sesuai kedalaman agar saat diam posisinya tepat sama dengan gambar asli.
   // drift = ayunan horizontal (unit dunia), para = kekuatan parallax kursor.
   const DIR = "/static/img/hero/";
+  const TEX = JSON.parse(panel.dataset.tex || "{}");
+  const texUrl = (name) => TEX[name] || DIR + name + ".webp";
   const LAYERS_BG = [
-    { file: "moon.png",    z: -0.8,  para: 0.10, moon: true },
-    { file: "cloud-0.png", z: -0.35, para: 0.22, drift: 0.05, speed: 0.35, phase: 0 },
-    { file: "cloud-1.png", z: -0.3,  para: 0.26, drift: 0.04, speed: 0.45, phase: 2 },
-    { file: "cloud-2.png", z: -0.3,  para: 0.26, drift: 0.035, speed: 0.5, phase: 4 },
-    { file: "cloud-3.png", z: -0.4,  para: 0.20, drift: 0.05, speed: 0.3, phase: 1 },
-    { file: "ground.png",  z: -0.05, para: 0 },
+    { file: "moon",    z: -0.8,  para: 0.10, moon: true },
+    { file: "cloud-0", z: -0.35, para: 0.22, drift: 0.05, speed: 0.35, phase: 0 },
+    { file: "cloud-1", z: -0.3,  para: 0.26, drift: 0.04, speed: 0.45, phase: 2 },
+    { file: "cloud-2", z: -0.3,  para: 0.26, drift: 0.035, speed: 0.5, phase: 4 },
+    { file: "cloud-3", z: -0.4,  para: 0.20, drift: 0.05, speed: 0.3, phase: 1 },
+    { file: "ground",  z: -0.05, para: 0 },
   ];
   const backdrop = [];
   scene.add(puppet);
@@ -41,15 +47,15 @@ function init(panel, canvas) {
   const loader = new THREE.TextureLoader();
   const load = (url) => new Promise((ok, fail) => loader.load(url, (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     ok(t);
   }, undefined, fail));
 
   // data-figure = figur lain (mis. Sinta di /donasi). Bila file figur belum ada,
   // latar bulan & awan tetap tampil tanpa figur.
-  const figure = load(panel.dataset.figure || DIR + "rahwana-figure.png").catch(() =>
+  const figure = load(panel.dataset.figure || texUrl("rahwana-figure")).catch(() =>
     panel.dataset.shape === "sinta" ? load(drawSinta().toDataURL()) : null);
-  Promise.all([figure, ...LAYERS_BG.map((l) => load(DIR + l.file))]).then(([tex, ...bgTex]) => {
+  Promise.all([figure, ...LAYERS_BG.map((l) => load(texUrl(l.file)))]).then(([tex, ...bgTex]) => {
     const geo = new THREE.PlaneGeometry(H * 800 / 994, H); // semua lapisan 800x994
 
     LAYERS_BG.forEach((l, i) => {
@@ -66,7 +72,7 @@ function init(panel, canvas) {
     });
 
     // Ketebalan "kulit": tumpukan siluet gelap di belakang wajah depan.
-    const LAYERS = 14, DEPTH = 0.07;
+    const LAYERS = 10, DEPTH = 0.07; // 10 lapis cukup untuk kesan tebal, lebih ringan dari 14
     for (let i = tex ? LAYERS : -1; i >= 0; i--) {
       const front = i === 0, back = i === LAYERS;
       const mat = new THREE.MeshBasicMaterial({
@@ -104,13 +110,19 @@ function init(panel, canvas) {
   panel.addEventListener("pointercancel", endDrag);
   panel.addEventListener("pointerleave", () => { tiltX = tiltY = 0; });
 
+  // Dibatasi ~30 FPS. f = jumlah "frame 60 FPS" yang lewat, supaya kecepatan gerak tetap sama.
   const t0 = performance.now();
-  function tick() {
-    const t = (performance.now() - t0) / 1000;
-    if (dragX === null) { spin += spinVel; spinVel *= 0.95; spin *= 0.97; } // kembali menghadap depan
+  let last = t0;
+  const ease = (k, f) => 1 - Math.pow(1 - k, f);
+  function tick(now = performance.now()) {
+    if (now - last < 32) return;
+    const f = Math.min((now - last) / (1000 / 60), 4);
+    last = now;
+    const t = (now - t0) / 1000;
+    if (dragX === null) { spin += spinVel * f; spinVel *= Math.pow(0.95, f); spin *= Math.pow(0.97, f); } // kembali menghadap depan
     const targetY = Math.sin(t * 0.6) * 0.25 + tiltY + spin;
-    puppet.rotation.y += (targetY - puppet.rotation.y) * 0.08;
-    puppet.rotation.x += (tiltX - puppet.rotation.x) * 0.08;
+    puppet.rotation.y += (targetY - puppet.rotation.y) * ease(0.08, f);
+    puppet.rotation.x += (tiltX - puppet.rotation.x) * ease(0.08, f);
     puppet.position.y = Math.sin(t * 1.2) * 0.04;
     // Bulan & awan: bergerak pelan + parallax berlawanan arah kursor.
     for (const m of backdrop) {
@@ -123,8 +135,8 @@ function init(panel, canvas) {
         x += Math.sin(t * d.speed + d.phase) * d.drift;
         y += Math.sin(t * d.speed * 1.7 + d.phase) * 0.012;
       }
-      m.position.x += (x - m.position.x) * 0.06; // haluskan
-      m.position.y += (y - m.position.y) * 0.06;
+      m.position.x += (x - m.position.x) * ease(0.06, f); // haluskan
+      m.position.y += (y - m.position.y) * ease(0.06, f);
     }
     render();
   }

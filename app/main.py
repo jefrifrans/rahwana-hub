@@ -130,6 +130,23 @@ async def add_noindex_header(request: Request, call_next):
     return response
 
 
+# File statis: URL ber-versi (?v=, dari templating.asset) di-cache 1 tahun karena
+# isi baru selalu dapat ?v= baru; tanpa versi (mis. cover upload) cukup 1 jam.
+STATIC_CACHE_VERSIONED = "public, max-age=31536000, immutable"
+STATIC_CACHE_DEFAULT = "public, max-age=3600"
+
+
+@app.middleware("http")
+async def static_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/static/") and response.status_code in (200, 304):
+        versioned = "v" in request.query_params
+        response.headers.setdefault(
+            "Cache-Control", STATIC_CACHE_VERSIONED if versioned else STATIC_CACHE_DEFAULT
+        )
+    return response
+
+
 @app.middleware("http")
 async def ensure_csrf_cookie(request: Request, call_next):
     # Pastikan cookie CSRF ada agar JS bisa membacanya & mengirim di header.

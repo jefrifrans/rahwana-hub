@@ -1,3 +1,4 @@
+{% import "user/_3d.html" as panel3d with context %}
 {% from "user/_head.html" import head with context %}
 <!DOCTYPE html>
 <html lang="id">
@@ -8,7 +9,7 @@
   {% include "user/_header.html" %}
   <main class="donasi-wrap">
     <!-- Sinta: bila ada PNG 800x994 di data-figure dipakai; kalau tidak, dibuat prosedural (data-shape) -->
-    <div class="lp-kayon-panel donasi-3d" data-figure="/static/img/hero/sinta-figure.png" data-shape="sinta" aria-hidden="true">
+    <div class="lp-kayon-panel donasi-3d" {{ panel3d.attrs() }} data-figure="{{ asset('/static/img/hero/sinta-figure.webp') }}" data-shape="sinta" aria-hidden="true">
       <span class="lp-kayon-glow"></span>
       <span class="lp-kayon-caption">SINTA</span>
     </div>
@@ -21,13 +22,13 @@
         <li>Scan kode QRIS di bawah</li>
         <li>Masukkan nominal sesukamu</li>
       </ol>
-      <img src="/static/img/qris.jpeg" alt="Kode QRIS untuk donasi Rahwana-Hub" class="donasi-qris" width="320" height="320" decoding="async">
-      <a href="/static/img/qris.jpeg" download="qris-rahwana.jpeg" class="btn btn-ghost">Unduh QRIS</a>
+      <img src="{{ asset('/static/img/qris.jpeg') }}" alt="Kode QRIS untuk donasi Rahwana-Hub" class="donasi-qris" width="320" height="320" decoding="async">
+      <a href="{{ asset('/static/img/qris.jpeg') }}" download="qris-rahwana.jpeg" class="btn btn-ghost">Unduh QRIS</a>
       <p class="donasi-note">Terima kasih atas dukunganmu 🙏</p>
     </section>
   </main>
   {% include "user/_footer.html" %}
   {% include "user/_wa.html" %}
-  <script src="/static/js/main.js"></script>
+  <script src="{{ asset('/static/js/main.js') }}"></script>
 </body>
 </html>
