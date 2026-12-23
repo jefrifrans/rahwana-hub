@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app.database import Base, SessionLocal, engine
 from app.models import Journal
+from app.utils.text import clean_title, is_disabled_name
 from app.utils.upload import COVER_DIR
 
 ROOT = Path(__file__).resolve().parent
@@ -137,17 +138,21 @@ def contact_info(r):
 def apply_sinta(src, db, by_issn, by_name):
     """Tabel sinta_journals (garuda.db) -> sinta_score "S1".."S6". Data SINTA menimpa
     skor lama; rank kosong (tidak terakreditasi) dilewati. Jurnal SINTA yang belum ada
-    ditambah (bidang_ilmu dikosongkan: subject SINTA beda taksonomi)."""
-    n_set = n_add = 0
+    ditambah (bidang_ilmu dikosongkan: subject SINTA beda taksonomi). Entri bernama
+    "--disable--..." (jurnal nonaktif di SINTA) dilewati seluruhnya."""
+    n_set = n_add = n_skip = 0
     for r in src.execute("SELECT * FROM sinta_journals WHERE rank != ''"):
+        if is_disabled_name(r["nama"]):
+            n_skip += 1
+            continue
         skor = f"S{r['rank']}"
         keys = [k for k in (issn_key(r["issn"]), issn_key(r["eissn"])) if k]
-        nama = clean(r["nama"])
+        nama = clean_title(clean(r["nama"]))
         j = next((by_issn[k] for k in keys if k in by_issn), None) if keys else by_name.get((nama or "").lower())
         if j is None:
             if not nama:
                 continue
-            j = Journal(nama_jurnal=nama, penerbit=clean(r["affiliation"]), issn=fmt_issn(r["issn"]),
+            j = Journal(nama_jurnal=nama, penerbit=clean_title(clean(r["affiliation"])), issn=fmt_issn(r["issn"]),
                         e_issn=fmt_issn(r["eissn"]), url=clean(r["website"]))
             db.add(j)
             n_add += 1
@@ -158,7 +163,7 @@ def apply_sinta(src, db, by_issn, by_name):
         if j.sinta_score != skor:
             j.sinta_score = skor
             n_set += 1
-    return n_set, n_add
+    return n_set, n_add, n_skip
 
 
 def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
@@ -179,9 +184,12 @@ def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
         if not (issn_key(j.issn) or issn_key(j.e_issn)):
             by_name[j.nama_jurnal.strip().lower()] = j
 
-    added = updated = covers = 0
+    added = updated = covers = skipped = 0
     for r in rows:
-        nama = clean(r["nama"])
+        if is_disabled_name(r["nama"]):
+            skipped += 1
+            continue
+        nama = clean_title(clean(r["nama"]))
         if not nama:
             continue
         cover = None
@@ -195,7 +203,7 @@ def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
 
         data = {
             "nama_jurnal": nama,
-            "penerbit": clean(r["publisher"]),
+            "penerbit": clean_title(clean(r["publisher"])),
             "issn": fmt_issn(r["issn"]),
             "e_issn": fmt_issn(r["eissn"]),
             "bidang_ilmu": to_bidang(r["subjects"]),
@@ -228,11 +236,11 @@ def main(garuda_db=ROOT / "garuda.db", covers_dir=ROOT / "covers"):
         if not keys:
             by_name[nama.lower()] = j
 
-    s_set, s_add = apply_sinta(src, db, by_issn, by_name)
+    s_set, s_add, s_skip = apply_sinta(src, db, by_issn, by_name)
     db.commit()
     db.close()
-    print(f"Garuda: {len(rows)} baris | ditambah {added} | dilengkapi {updated} | cover disalin {covers}")
-    print(f"SINTA: peringkat diisi {s_set} | jurnal SINTA-saja ditambah {s_add}")
+    print(f"Garuda: {len(rows)} baris | ditambah {added} | dilengkapi {updated} | cover disalin {covers} | dilewati --disable-- {skipped}")
+    print(f"SINTA: peringkat diisi {s_set} | jurnal SINTA-saja ditambah {s_add} | dilewati --disable-- {s_skip}")
 
 
 if __name__ == "__main__":

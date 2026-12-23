@@ -9,6 +9,10 @@ from sqlalchemy.orm import Session
 
 from . import models
 from .database import IS_SQLITE
+from .utils.text import QUOTES, clean_title
+
+# Karakter di depan nama yang dilewati saat urut nama (A-Z / Z-A).
+SORT_IGNORE_LEADING = QUOTES + "("
 
 # Field jurnal yang boleh di-set dari form (cover ditangani terpisah).
 JOURNAL_FIELDS = (
@@ -47,7 +51,11 @@ def _sort_order(sort: str) -> tuple:
     J = models.Journal
     desc = sort.startswith("-")
     if sort.lstrip("-") == "nama":
-        key = func.lower(J.nama_jurnal)
+        # Petik (transliterasi 'ain, mis. 'Arabiyya) dan kurung buka di depan
+        # ("(ETTLI) …") diabaikan saat urut, supaya masuk ke huruf A / E, bukan
+        # menumpuk di paling atas. Nama yang tampil tidak berubah.
+        # ltrim(teks, karakter) ada di SQLite & PostgreSQL.
+        key = func.ltrim(func.lower(J.nama_jurnal), SORT_IGNORE_LEADING)
         return (key.desc() if desc else key.asc(), J.id)
     # sinta: jurnal tanpa skor selalu paling akhir, naik maupun turun.
     # Pakai CASE (bukan NULLS LAST) supaya sama di SQLite & PostgreSQL.
@@ -161,7 +169,20 @@ def search_journals(
     return rows, total
 
 
+CLEAN_TITLE_FIELDS = ("nama_jurnal", "penerbit")
+
+
+def _clean_journal_data(data: dict) -> dict:
+    out = dict(data)
+    for k in CLEAN_TITLE_FIELDS:
+        if isinstance(out.get(k), str):
+            # nama_jurnal wajib: kalau hasil bersih kosong, simpan apa adanya.
+            out[k] = clean_title(out[k]) or (out[k].strip() if k == "nama_jurnal" else None)
+    return out
+
+
 def create_journal(db: Session, data: dict, cover_image: str | None) -> models.Journal:
+    data = _clean_journal_data(data)
     journal = models.Journal(
         **{k: data.get(k) for k in JOURNAL_FIELDS},
         cover_image=cover_image,
@@ -175,6 +196,7 @@ def create_journal(db: Session, data: dict, cover_image: str | None) -> models.J
 def update_journal(
     db: Session, journal: models.Journal, data: dict, cover_image: str | None
 ) -> models.Journal:
+    data = _clean_journal_data(data)
     for k in JOURNAL_FIELDS:
         if k in data:
             setattr(journal, k, data[k])

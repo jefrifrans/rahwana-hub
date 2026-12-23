@@ -7,7 +7,8 @@ Penggunaan:
 CSV (pemisah , atau ;) wajib punya kolom ISSN dan peringkat; nama kolom
 dikenali longgar: "issn"/"p-issn", "e-issn"/"eissn", "peringkat"/"sinta"/"grade",
 "sk"/"akreditasi_no"/"no sk". Peringkat boleh "S2", "Sinta 2", "Peringkat 2", "2".
-Dicocokkan lewat ISSN/E-ISSN saja (nama jurnal banyak kembar). Data resmi
+Dicocokkan lewat ISSN/E-ISSN saja (nama jurnal banyak kembar). Kalau ada kolom
+nama, baris bernama "--disable--..." (jurnal nonaktif) dilewati dan dihitung. Data resmi
 menimpa sinta_score lama; jurnal yang tidak ada di file tidak disentuh.
 """
 import csv
@@ -16,6 +17,7 @@ import sys
 
 from app.database import SessionLocal
 from app.models import Journal
+from app.utils.text import is_disabled_name
 from import_garuda import issn_key
 
 COLS = {
@@ -23,6 +25,7 @@ COLS = {
     "e_issn": ("e-issn", "eissn", "issn online", "issn elektronik"),
     "peringkat": ("peringkat", "sinta", "grade", "akreditasi"),
     "sk": ("akreditasi_no", "no sk", "nomor sk", "sk"),
+    "nama": ("nama jurnal", "nama", "judul", "title"),
 }
 
 
@@ -34,7 +37,7 @@ def peringkat(v):
 def map_header(header):
     """Kolom CSV -> nama internal; pola paling spesifik menang (e-issn sebelum issn)."""
     out, low = {}, [h.strip().lower() for h in header]
-    for key in ("e_issn", "issn", "sk", "peringkat"):
+    for key in ("e_issn", "issn", "sk", "peringkat", "nama"):
         for pat in COLS[key]:
             i = next((i for i, h in enumerate(low) if pat in h and i not in out.values()), None)
             if i is not None:
@@ -55,7 +58,7 @@ def read_rows(path):
     for r in rows[1:]:
         # Satu sel kadang berisi dua ISSN ("1234-5678 / 8765-4321").
         keys = {issn_key(x) for k in ("issn", "e_issn") for x in re.findall(r"[\dXx]{4}-?[\dXx]{4}", get(r, k))}
-        yield {k for k in keys if k}, peringkat(get(r, "peringkat")), get(r, "sk") or None
+        yield {k for k in keys if k}, peringkat(get(r, "peringkat")), get(r, "sk") or None, get(r, "nama")
 
 
 def main(path, dry_run=False):
@@ -66,9 +69,13 @@ def main(path, dry_run=False):
             if k:
                 by_issn.setdefault(k, []).append(j)
 
-    stat = dict(baris=0, cocok=0, berubah=0, tanpa_issn=0, tanpa_peringkat=0, tidak_ketemu=0)
-    for keys, skor, sk in read_rows(path):
+    stat = dict(baris=0, cocok=0, berubah=0, tanpa_issn=0, tanpa_peringkat=0, tidak_ketemu=0,
+                dilewati_disable=0)
+    for keys, skor, sk, nama in read_rows(path):
         stat["baris"] += 1
+        if is_disabled_name(nama):
+            stat["dilewati_disable"] += 1
+            continue
         if not skor:
             stat["tanpa_peringkat"] += 1
             continue
@@ -96,7 +103,7 @@ def main(path, dry_run=False):
 def _selftest():
     assert peringkat("Sinta 2") == "S2" and peringkat("Peringkat 6") == "S6" and peringkat("-") is None
     assert map_header(["No", "Nama Jurnal", "P-ISSN", "E-ISSN", "Peringkat", "No SK"]) == \
-        {"e_issn": 3, "issn": 2, "sk": 5, "peringkat": 4}
+        {"e_issn": 3, "issn": 2, "sk": 5, "peringkat": 4, "nama": 1}
 
 
 if __name__ == "__main__":
