@@ -11,17 +11,20 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 
 load_dotenv()  # muat variabel dari .env jika ada
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from .auth import (
-    CSRF_COOKIE, CsrfError, client_ip, NotAuthenticated, NotAuthenticatedUser,
+    CSRF_COOKIE, CsrfError, client_ip, get_current_user, NotAuthenticated, NotAuthenticatedUser,
     new_csrf_token, redirect_to_login, redirect_to_user_login,
 )
 from . import antibot
-from .database import Base, engine
+from .database import Base, SessionLocal, engine
 from .routers import admin, public, seo, user
+from .templating import templates
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -222,3 +225,28 @@ async def not_authenticated_user_handler(request: Request, exc: NotAuthenticated
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": "Perlu login."}, status_code=401)
     return redirect_to_user_login()
+
+
+# Path tidak dikenal: halaman HTML 404 (noindex). API & file statis tetap JSON
+# bawaan; status selain 404 (405, dst.) ditangani handler bawaan FastAPI.
+NOT_FOUND_RAW_PREFIXES = ("/api/", "/static/")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def not_found_page_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code != 404 or request.url.path.startswith(NOT_FOUND_RAW_PREFIXES):
+        return await http_exception_handler(request, exc)
+    current_user = None
+    if "session" in request.scope:
+        db = SessionLocal()
+        try:
+            current_user = get_current_user(request, db)
+        except Exception:  # noqa: BLE001 - halaman 404 jangan sampai jadi 500
+            current_user = None
+        finally:
+            db.close()
+    return templates.TemplateResponse(
+        request, "user/halaman_tidak_ada.html",
+        {"current_user": current_user}, status_code=404,
+        headers={"X-Robots-Tag": "noindex"},
+    )

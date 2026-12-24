@@ -10,6 +10,7 @@ app/static/uploads/covers/*
 *.md
 !README.md
 !docs/roadmap-revenue.md
+!docs/backup-cron.md
 CLAUDE.md
 PRD-Database-Jurnal-Indonesia.md
 seed_admin.py
@@ -19,3 +20,9 @@ covers/
 *.db.bak*
 .env.cpanel
 env-cpanel.txt
+# Backup database (backup_db.py)
+backups/
+*.gz
+*.db-journal
+*.db-wal
+*.db-shm

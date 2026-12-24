@@ -1,0 +1,27 @@
+{# Halaman 404 umum (path tidak dikenal). Dipakai exception handler di app/main.py. #}
+{% from "user/_head.html" import head with context %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{{ head("Halaman tidak ditemukan · Rahwana", "", noindex=True) }}
+</head>
+<body class="public">
+  {% include "user/_header.html" %}
+  <main class="detail-wrap">
+    <div class="empty-state empty-lg empty-msg notfound">
+      <p class="notfound-code" aria-hidden="true">404</p>
+      <h1>Halaman tidak ditemukan</h1>
+      <form action="/cari" method="get" role="search" class="notfound-search">
+        <label class="search-field">
+          <span class="search-ico" aria-hidden="true">⌕</span>
+          <input type="search" name="q" placeholder="Cari jurnal" autocomplete="off" aria-label="Cari jurnal">
+        </label>
+        <button type="submit" class="btn btn-primary">Cari</button>
+      </form>
+      <a href="/" class="btn btn-ghost">← Kembali ke beranda</a>
+    </div>
+  </main>
+  {% include "user/_footer.html" %}
+  {% include "user/_wa.html" %}
+</body>
+</html>

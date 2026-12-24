@@ -270,6 +270,10 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -.01em; }
 .search-wall-actions { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; }
 .empty-lg h1 { font-size: 4rem; margin: 0; color: var(--accent-light); }
 .empty-msg h1 { font-size: 1.6rem; color: var(--coffee-dark); margin-bottom: .4rem; }
+/* Halaman 404 umum */
+.notfound-code { font-size: 4rem; font-weight: 700; line-height: 1; margin: 0 0 .4rem; color: var(--accent-light); }
+.notfound-search { display: flex; flex-direction: column; gap: .5rem; max-width: 460px; margin: 1.4rem auto 1rem; text-align: left; }
+@media (min-width: 640px) { .notfound-search { flex-direction: row; align-items: center; } .notfound-search .search-field { flex: 1; } }
 .detail-facts > .detail-contact-locked { align-items: center; }
 /* Halaman teks panjang (ketentuan) */
 .legal { max-width: 72ch; }
