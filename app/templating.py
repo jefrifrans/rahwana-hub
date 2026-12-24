@@ -6,13 +6,21 @@ import re
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
-from jinja2 import pass_context
+from jinja2 import TemplateNotFound, pass_context
 
 from . import seo
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+def template_exists(name: str) -> bool:
+    try:
+        templates.env.get_template(name)
+    except TemplateNotFound:
+        return False
+    return True
 
 
 def journal_initials(nama: str | None) -> str:

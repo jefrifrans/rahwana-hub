@@ -1,0 +1,20 @@
+{# Halaman 429. Variabel opsional dari backend: retry_after (detik). #}
+{% from "user/_head.html" import head with context %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{{ head("Terlalu banyak akses · Rahwana", "", noindex=True) }}
+</head>
+<body class="public">
+  {% include "user/_header.html" %}
+  <main class="detail-wrap">
+    <div class="empty-state empty-lg empty-msg">
+      <h1>Terlalu banyak akses</h1>
+      {% set wait = retry_after | default(None) %}
+      <p>{% if wait %}Coba lagi dalam {{ wait }} detik.{% else %}Coba lagi sebentar lagi.{% endif %}</p>
+      <a href="/" class="btn btn-primary">← Kembali ke beranda</a>
+    </div>
+  </main>
+  {% include "user/_footer.html" %}
+</body>
+</html>

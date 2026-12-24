@@ -72,9 +72,10 @@ def test_sitemap_index_dan_potongan(client, db, monkeypatch):
 def test_sitemap_pages_berisi_bidang_dan_escape(client):
     root = parse(client.get("/sitemap-pages.xml"))
     urls = locs(root, "url")
-    assert urls[:3] == ["https://contoh.test/", "https://contoh.test/cari", "https://contoh.test/donasi"]
+    assert urls[:4] == ["https://contoh.test/", "https://contoh.test/cari", "https://contoh.test/donasi",
+                        "https://contoh.test/ketentuan"]
     assert "https://contoh.test/cari?bidang=Sosial+Humaniora" in urls
-    assert len(urls) == 3 + 8
+    assert len(urls) == 4 + 8
 
 
 def test_sitemap_xml_escape(client, monkeypatch):

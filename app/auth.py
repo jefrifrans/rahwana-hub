@@ -3,6 +3,7 @@
 MVP pakai session berbasis cookie (Starlette SessionMiddleware). Yang disimpan
 di session hanya `admin_id`, sehingga cookie tetap kecil dan aman.
 """
+import ipaddress
 import os
 import secrets
 import time
@@ -42,7 +43,42 @@ CLIENT_IP_HEADER = os.getenv("CLIENT_IP_HEADER", "x-forwarded-for").lower()
 CLIENT_IP_LEFTMOST = os.getenv("CLIENT_IP_LEFTMOST", "").lower() in ("1", "true", "yes")
 
 
-def client_ip(request: Request) -> str:
+# Cloudflare: CF-Connecting-IP hanya dipercaya kalau TRUST_CLOUDFLARE=1 DAN hop
+# terakhir (peer TCP, atau IP dari header proxy bila TRUST_PROXY=1) berada di rentang
+# IP Cloudflare. Jadi orang yang menembak origin langsung tak bisa memalsukan IP
+# (mis. "CF-Connecting-IP: 127.0.0.1" untuk lolos allowlist admin / rate limit).
+# Rentang dari https://www.cloudflare.com/ips/ (Des 2026); ganti via CLOUDFLARE_IPS.
+TRUST_CLOUDFLARE = os.getenv("TRUST_CLOUDFLARE", "").lower() in ("1", "true", "yes")
+CF_HEADER = "cf-connecting-ip"
+CLOUDFLARE_IPS_DEFAULT = (
+    "173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,"
+    "108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,"
+    "162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,"
+    "2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,"
+    "2a06:98c0::/29,2c0f:f248::/32"
+)
+CLOUDFLARE_NETS = [
+    ipaddress.ip_network(p.strip(), strict=False)
+    for p in os.getenv("CLOUDFLARE_IPS", CLOUDFLARE_IPS_DEFAULT).split(",") if p.strip()
+]
+
+
+def _valid_ip(value: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError:
+        return None
+
+
+def is_cloudflare_ip(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in net for net in CLOUDFLARE_NETS)
+
+
+def _hop_ip(request: Request) -> str:
     if TRUST_PROXY:
         raw = request.headers.get(CLIENT_IP_HEADER)
         if raw:
@@ -50,6 +86,15 @@ def client_ip(request: Request) -> str:
             if parts:
                 return parts[0] if CLIENT_IP_LEFTMOST else parts[-1]
     return request.client.host if request.client else ""
+
+
+def client_ip(request: Request) -> str:
+    hop = _hop_ip(request)
+    if TRUST_CLOUDFLARE and is_cloudflare_ip(hop):
+        real = _valid_ip(request.headers.get(CF_HEADER, ""))
+        if real:
+            return real
+    return hop
 
 
 def login_blocked(ip: str) -> int:

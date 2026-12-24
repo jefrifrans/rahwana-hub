@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy.orm import Session
 
-from .. import crud, seo
+from .. import antibot, crud, seo
 from ..database import get_db
 from .public import BIDANG_OPTIONS
 
@@ -18,7 +18,7 @@ CACHE_HEADERS = {"Cache-Control": "public, max-age=3600"}
 XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n'
 NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
 
-ROBOTS_DISALLOW = ("/admin", "/akun", "/api/", "/masuk", "/daftar", "/keluar")
+ROBOTS_DISALLOW = ("/admin", "/akun", "/api/", "/masuk", "/daftar", "/keluar", antibot.TRAP_PATH)
 
 
 def _xml(body: str) -> Response:
@@ -50,7 +50,7 @@ def sitemap_index(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/sitemap-pages.xml")
 def sitemap_pages(request: Request):
-    paths = ["/", "/cari", "/donasi"]
+    paths = ["/", "/cari", "/donasi", "/ketentuan"]
     paths += ["/cari?" + urlencode({"bidang": b}) for b in BIDANG_OPTIONS]
     items = "".join(_url(seo.absolute_url(request, p)) for p in paths)
     return _xml(f"<urlset {NS}>{items}</urlset>")

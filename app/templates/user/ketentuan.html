@@ -1,0 +1,51 @@
+{# Halaman /ketentuan. Isi dari draft PM: /home/jeff/OpenBot/Shared/rahwana-docs/ketentuan-layanan-draft.md #}
+{% from "user/_head.html" import head with context %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{{ head("Ketentuan Layanan · Rahwana", "Ketentuan penggunaan Rahwana, database jurnal ilmiah Indonesia.") }}
+</head>
+<body class="public">
+  {% include "user/_header.html" %}
+  <main class="detail-wrap legal">
+    <h1>Ketentuan Layanan Rahwana</h1>
+    {# Bagian [kurung siku] wajib diisi pemilik sebelum halaman dipasang. #}
+    <p class="legal-date">Terakhir diperbarui: [tanggal berlaku]</p>
+    <h2>1. Tentang Rahwana</h2>
+    <p>Rahwana (rahwanahub.com) adalah database jurnal ilmiah Indonesia yang dikelola oleh [nama pengelola / badan usaha]. Dengan memakai situs ini, Anda menyetujui ketentuan berikut.</p>
+    <h2>2. Sumber dan ketepatan data</h2>
+    <ul>
+      <li>Data dasar jurnal (nama, penerbit, ISSN, bidang) berasal dari Garuda, dan peringkat berasal dari daftar akreditasi SINTA. Data tambahan seperti biaya publikasi, frekuensi terbit, dan kontak dikumpulkan dan dirapikan oleh Rahwana dari situs resmi tiap jurnal.</li>
+      <li>Data bisa berubah sewaktu-waktu. Selalu pastikan lagi di situs resmi jurnal sebelum mengirim naskah atau membayar biaya publikasi.</li>
+      <li>Rahwana tidak berafiliasi dengan jurnal yang tercantum, Garuda, maupun SINTA, kecuali disebutkan lain.</li>
+    </ul>
+    <h2>3. Akun</h2>
+    <ul>
+      <li>Satu orang satu akun. Data pendaftaran harus benar.</li>
+      <li>Anda bertanggung jawab menjaga kerahasiaan kata sandi.</li>
+      <li>Kami boleh menangguhkan akun yang melanggar ketentuan ini.</li>
+    </ul>
+    <h2>4. Pemakaian yang dilarang</h2>
+    <p>Anda tidak boleh:</p>
+    <ul>
+      <li>mengambil data secara otomatis (scraping, crawling, bot, skrip) atau menyalin database secara massal, kecuali mesin pencari umum yang mengikuti robots.txt;</li>
+      <li>melewati batas pencarian, batas akses, atau pembatasan teknis lain;</li>
+      <li>menjual ulang, menerbitkan ulang, atau membuat layanan tandingan dari data Rahwana;</li>
+      <li>memakai situs untuk tindakan yang melanggar hukum atau mengganggu kerja situs.</li>
+    </ul>
+    <p>Akses yang melanggar dapat diblokir tanpa pemberitahuan.</p>
+    <h2>5. Hak atas database</h2>
+    <p>Susunan, pilihan, dan pengolahan data di Rahwana dilindungi sebagai kompilasi data menurut peraturan hak cipta yang berlaku di Indonesia. Pemakaian pribadi untuk mencari jurnal diperbolehkan. Pemakaian lain memerlukan izin tertulis dari [nama pengelola].</p>
+    <h2>6. Batas tanggung jawab</h2>
+    <p>Rahwana disediakan apa adanya. Kami tidak bertanggung jawab atas keputusan publikasi, biaya yang dibayarkan ke jurnal, atau kerugian akibat data yang berubah atau keliru. Jika menemukan data yang salah, kabari kami.</p>
+    <h2>7. Donasi dan layanan berbayar</h2>
+    <p>Donasi bersifat sukarela dan tidak dapat dikembalikan. Ketentuan layanan berbayar (jika ada) akan dijelaskan di halaman layanan tersebut.</p>
+    <h2>8. Perubahan ketentuan</h2>
+    <p>Ketentuan ini dapat diperbarui. Tanggal pembaruan tercantum di bagian atas halaman.</p>
+    <h2>9. Kontak</h2>
+    <p>WhatsApp: [nomor resmi, misal yang dipakai tombol WhatsApp situs] · Email: [email resmi]</p>
+  </main>
+  {% include "user/_footer.html" %}
+  {% include "user/_wa.html" %}
+</body>
+</html>

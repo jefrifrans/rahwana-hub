@@ -57,3 +57,12 @@ def journals(db):
         db.add(models.Journal(nama_jurnal=nama, sinta_score=sinta, fee=fee))
     db.commit()
     return rows
+
+
+@pytest.fixture(autouse=True)
+def _reset_antibot():
+    """State rate limit/kuota IP/jebakan in-memory: bersihkan di tiap tes."""
+    from app import antibot
+    antibot.reset()
+    yield
+    antibot.reset()

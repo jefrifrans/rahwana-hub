@@ -19,6 +19,7 @@ from .auth import (
     CSRF_COOKIE, CsrfError, client_ip, NotAuthenticated, NotAuthenticatedUser,
     new_csrf_token, redirect_to_login, redirect_to_user_login,
 )
+from . import antibot
 from .database import Base, engine
 from .routers import admin, public, seo, user
 
@@ -84,6 +85,35 @@ app.add_middleware(
 )
 
 @app.middleware("http")
+async def antibot_guard(request: Request, call_next):
+    """Rate limit per IP + jebakan bot (lihat app/antibot.py; batas per proses).
+    Didaftarkan sebelum middleware lain = paling dalam, jadi respons 429/403 tetap
+    mendapat header keamanan dan cookie CSRF."""
+    path = request.url.path
+    is_trap = path == antibot.TRAP_PATH
+    bucket = antibot.bucket_for(path)
+    if bucket is None and not is_trap:
+        return await call_next(request)
+    ip = client_ip(request)
+    ua = request.headers.get("user-agent", "")
+    if antibot.claimed_bot(ua) and await antibot.is_verified_bot(ip, ua):
+        return await call_next(request)  # Googlebot/Bingbot asli: tanpa batas & tanpa blokir
+    if is_trap:
+        antibot.block_ip(ip)
+        antibot.record_event(ip, "jebakan")
+        return await call_next(request)
+    left = antibot.blocked_for(ip)
+    if left:
+        antibot.record_event(ip, "diblokir")
+        return public.too_many_response(request, left, blocked=True)
+    retry = antibot.check_rate(ip, bucket)
+    if retry:
+        antibot.record_event(ip, "429")
+        return public.too_many_response(request, retry)
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def restrict_admin_by_ip(request: Request, call_next):
     path = request.url.path
     if path.startswith(ADMIN_PREFIXES) and not _admin_ip_allowed(request):
@@ -118,7 +148,7 @@ async def add_security_headers(request: Request, call_next):
 # Halaman privat/utilitas jangan diindeks mesin pencari (tambahan robots.txt,
 # karena URL yang di-Disallow tetap bisa muncul di hasil pencarian).
 NOINDEX_PREFIXES = ("/admin", "/akun", "/api/")
-NOINDEX_PATHS = {"/masuk", "/daftar", "/keluar"}
+NOINDEX_PATHS = {"/masuk", "/daftar", "/keluar", antibot.TRAP_PATH}
 
 
 @app.middleware("http")
