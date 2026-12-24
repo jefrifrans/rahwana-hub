@@ -35,6 +35,18 @@ class Journal(Base):
     )
 
 
+class JournalAlias(Base):
+    """id jurnal lama (hasil penggabungan jurnal dobel) -> id yang disimpan; /journals/<lama> dialihkan 301."""
+
+    __tablename__ = "journal_aliases"
+
+    old_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    new_id: Mapped[int] = mapped_column(
+        ForeignKey("journals.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class Admin(Base):
     __tablename__ = "admins"
 

@@ -77,6 +77,10 @@ def search_page(request: Request, db: Session = Depends(get_db)):
 @router.get("/journals/{journal_id}", response_class=HTMLResponse)
 def journal_detail(journal_id: int, request: Request, db: Session = Depends(get_db)):
     journal = crud.get_journal(db, journal_id)
+    if journal is None:
+        new_id = crud.journal_alias(db, journal_id)
+        if new_id is not None:  # jurnal dobel yang sudah digabung: jaga link lama (Google, bookmark luar)
+            return RedirectResponse(f"/journals/{new_id}", status_code=301)
     current_user = auth.get_current_user(request, db)
     if journal is None:
         return templates.TemplateResponse(

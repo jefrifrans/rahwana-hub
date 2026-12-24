@@ -37,6 +37,12 @@ def get_journal(db: Session, journal_id: int) -> models.Journal | None:
     return db.get(models.Journal, journal_id)
 
 
+def journal_alias(db: Session, journal_id: int) -> int | None:
+    """id baru untuk jurnal yang sudah digabung (lihat dedupe_apply.py), atau None."""
+    alias = db.get(models.JournalAlias, journal_id)
+    return alias.new_id if alias else None
+
+
 # Urutan yang boleh dipilih user (whitelist). Nilai lain = urutan acak default.
 SORT_OPTIONS = ("nama", "-nama", "sinta", "-sinta")
 
