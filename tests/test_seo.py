@@ -34,8 +34,9 @@ def test_robots(client):
     assert r.headers["content-type"].startswith("text/plain")
     lines = r.text.splitlines()
     assert "Allow: /" in lines
-    for p in ("/admin", "/akun", "/api/", "/masuk", "/daftar", "/keluar"):
+    for p in ("/akun", "/api/", "/masuk", "/daftar", "/keluar"):
         assert f"Disallow: {p}" in lines
+    assert "admin" not in r.text  # admin web ditutup: jangan beri petunjuk
     assert "Sitemap: https://contoh.test/sitemap.xml" in lines
 
 

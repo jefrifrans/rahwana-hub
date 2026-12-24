@@ -162,6 +162,30 @@ def users_list(
 
 # ---------- API CRUD jurnal (multipart/form-data) ----------
 
+def clean_journal_fields(raw: dict, partial: bool = False) -> dict:
+    """Validasi & rapikan field jurnal. Dipakai admin web (form) dan API admin (JSON).
+
+    Teks di-strip, string kosong jadi None. partial=True (PATCH): hanya kunci yang ada.
+    """
+    def clean(v):
+        if v is None:
+            return None
+        if not isinstance(v, str):
+            raise HTTPException(status_code=400, detail="Nilai field harus teks.")
+        return v.strip() or None
+
+    out = {k: clean(raw.get(k)) for k in crud.JOURNAL_FIELDS if not partial or k in raw}
+    if (not partial or "nama_jurnal" in raw) and not out.get("nama_jurnal"):
+        raise HTTPException(status_code=400, detail="Nama jurnal wajib diisi.")
+    url = out.get("url")
+    # Cegah javascript:/data: yang akan dirender sebagai href di halaman publik.
+    if url and not url.lower().startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="URL harus diawali http:// atau https://.")
+    if out.get("sinta_score") and out["sinta_score"] not in SINTA_OPTIONS:
+        raise HTTPException(status_code=400, detail="Skor SINTA harus S1 sampai S6.")
+    return out
+
+
 def _journal_form(
     nama_jurnal: str = Form(...),
     penerbit: str | None = Form(None),
@@ -176,28 +200,12 @@ def _journal_form(
     contact_info: str | None = Form(None),
     akreditasi_no: str | None = Form(None),
 ) -> dict:
-    def clean(v):
-        return v.strip() if isinstance(v, str) and v.strip() else (None if v == "" else v)
-
-    url = clean(url)
-    # Cegah javascript:/data: yang akan dirender sebagai href di halaman publik.
-    if url and not url.lower().startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="URL harus diawali http:// atau https://.")
-
-    return {
-        "nama_jurnal": nama_jurnal.strip(),
-        "penerbit": clean(penerbit),
-        "issn": clean(issn),
-        "e_issn": clean(e_issn),
-        "sinta_score": clean(sinta_score),
-        "bidang_ilmu": clean(bidang_ilmu),
-        "frequency": clean(frequency),
-        "url": url,
-        "fee": clean(fee),
-        "contact_person": clean(contact_person),
-        "contact_info": clean(contact_info),
-        "akreditasi_no": clean(akreditasi_no),
-    }
+    return clean_journal_fields({
+        "nama_jurnal": nama_jurnal, "penerbit": penerbit, "issn": issn, "e_issn": e_issn,
+        "sinta_score": sinta_score, "bidang_ilmu": bidang_ilmu, "frequency": frequency,
+        "url": url, "fee": fee, "contact_person": contact_person,
+        "contact_info": contact_info, "akreditasi_no": akreditasi_no,
+    })
 
 
 @router.post("/api/journals")

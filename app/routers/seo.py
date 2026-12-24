@@ -18,7 +18,8 @@ CACHE_HEADERS = {"Cache-Control": "public, max-age=3600"}
 XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n'
 NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
 
-ROBOTS_DISALLOW = ("/admin", "/akun", "/api/", "/masuk", "/daftar", "/keluar", antibot.TRAP_PATH)
+# /admin sengaja tidak disebut (admin web ditutup; jangan beri petunjuk). Tetap noindex via header.
+ROBOTS_DISALLOW = ("/akun", "/api/", "/masuk", "/daftar", "/keluar", antibot.TRAP_PATH)
 
 
 def _xml(body: str) -> Response:

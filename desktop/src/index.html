@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rahwana Admin</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Masuk -->
+  <section id="loginView" class="login-page">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="logo.png" alt="Rahwana" class="brand-mark">
+        <h1>Rahwana Admin</h1>
+        <p>Database Jurnal Indonesia</p>
+      </div>
+      <form id="loginForm" class="login-form" autocomplete="off">
+        <div id="loginError" class="alert-error" hidden></div>
+        <label>Server
+          <input type="url" name="server" required value="https://admin.rahwanahub.com" spellcheck="false">
+        </label>
+        <label>Username
+          <input type="text" name="username" required autocomplete="username" spellcheck="false">
+        </label>
+        <label>Password
+          <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <details id="certBox" open>
+          <summary>Sertifikat klien</summary>
+          <label>File .p12
+            <span class="file-pick">
+              <input type="text" name="cert_path" placeholder="Belum dipilih" spellcheck="false">
+              <button type="button" class="btn btn-ghost btn-sm" id="pickCert">Pilih</button>
+            </span>
+          </label>
+          <label>Passphrase
+            <input type="password" name="cert_pass" autocomplete="off">
+          </label>
+          <label class="check">
+            <input type="checkbox" name="remember_cert" checked> Ingat lokasi file
+          </label>
+        </details>
+        <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Panel admin -->
+  <div id="app" class="admin" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="logo.png" alt="Rahwana" class="brand-mark">
+        <div>
+          <strong>Rahwana</strong>
+          <small>Panel Admin</small>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a data-view="dashboard"><span class="nav-ico">▦</span> Dasbor</a>
+        <a data-view="journals"><span class="nav-ico">≣</span> Daftar Jurnal</a>
+        <a data-view="new"><span class="nav-ico">＋</span> Tambah Jurnal</a>
+        <a data-view="users"><span class="nav-ico">👥</span> Pengguna</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sidebar-user" id="whoami"></div>
+        <button type="button" class="btn-logout" id="logoutBtn">⏻ Keluar</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <h1 id="heading">Dasbor</h1>
+        <span class="topbar-meta" id="serverLabel"></span>
+      </header>
+      <div class="admin-content">
+
+        <section data-page="dashboard">
+          <div class="stat-grid" id="statGrid"></div>
+          <p class="muted" id="noSinta" hidden></p>
+          <div class="quick-actions">
+            <button type="button" class="btn btn-primary" data-go="new">＋ Tambah Jurnal</button>
+            <button type="button" class="btn btn-ghost" data-go="journals">Kelola Daftar Jurnal</button>
+          </div>
+        </section>
+
+        <section data-page="journals" hidden>
+          <div class="list-head">
+            <form class="admin-search" id="searchForm">
+              <input type="search" name="q" placeholder="Nama, penerbit, ISSN" spellcheck="false">
+              <select name="sinta">
+                <option value="">Semua SINTA</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Cari</button>
+            </form>
+            <span class="muted" id="journalTotal"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama Jurnal</th>
+                  <th>ISSN / E-ISSN</th>
+                  <th>SINTA</th>
+                  <th>Bidang</th>
+                  <th class="col-actions">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="journalRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="journalEmpty" hidden>Tidak ada jurnal.</div>
+          <div class="pagination" id="journalPager">
+            <button type="button" class="btn btn-ghost btn-sm" id="prevPage">‹ Sebelumnya</button>
+            <span class="page-indicator" id="pageInfo"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="nextPage">Berikutnya ›</button>
+          </div>
+        </section>
+
+        <section data-page="form" hidden>
+          <form id="journalForm" class="journal-form" autocomplete="off">
+            <div id="formError" class="alert-error" hidden></div>
+            <div class="form-grid">
+              <div class="form-main">
+                <label class="req">Nama Jurnal
+                  <input type="text" name="nama_jurnal" required>
+                </label>
+                <div class="field-row">
+                  <label>ISSN <input type="text" name="issn"></label>
+                  <label>E-ISSN <input type="text" name="e_issn"></label>
+                </div>
+                <div class="field-row">
+                  <label>SINTA Score
+                    <select name="sinta_score"><option value="">— Tidak ada —</option></select>
+                  </label>
+                  <label>Bidang Ilmu <input type="text" name="bidang_ilmu"></label>
+                </div>
+                <label>Penerbit <input type="text" name="penerbit"></label>
+                <div class="field-row">
+                  <label>Frekuensi Terbit <input type="text" name="frequency" placeholder="mis. 2x/tahun"></label>
+                  <label>Fee Publikasi <input type="text" name="fee" placeholder="mis. Gratis / Rp 500.000"></label>
+                </div>
+                <label>URL Jurnal <input type="url" name="url" placeholder="https://..."></label>
+                <div class="field-row">
+                  <label>Contact Person <input type="text" name="contact_person"></label>
+                  <label>Kontak (email/HP) <input type="text" name="contact_info"></label>
+                </div>
+                <label>No. SK Akreditasi <input type="text" name="akreditasi_no"></label>
+              </div>
+              <div class="form-side">
+                <div class="cover-picker">
+                  <div class="cover-preview" id="coverPreview"><span class="cover-ph-lg">JI</span></div>
+                  <span class="cover-name" id="coverName">JPG/PNG/WEBP, maks 2 MB</span>
+                  <div class="cover-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" id="pickCover">Pilih cover</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="removeCover" hidden>Hapus cover</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveBtn">Simpan Jurnal</button>
+              <button type="button" class="btn btn-ghost" data-go="journals">Batal</button>
+            </div>
+          </form>
+        </section>
+
+        <section data-page="users" hidden>
+          <div class="list-head"><span class="muted" id="userTotal"></span></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama Lengkap</th>
+                  <th>Email</th>
+                  <th>Bookmark</th>
+                  <th>Terdaftar</th>
+                  <th class="col-actions">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="userRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="userEmpty" hidden>Belum ada pengguna.</div>
+          <div class="pagination" id="userPager">
+            <button type="button" class="btn btn-ghost btn-sm" id="prevUsers">‹ Sebelumnya</button>
+            <span class="page-indicator" id="userPageInfo"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="nextUsers">Berikutnya ›</button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <dialog class="confirm" id="confirmDlg">
+    <h2 id="confirmTitle">Hapus?</h2>
+    <p id="confirmText"></p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" value="no" id="confirmNo">Batal</button>
+      <button type="button" class="btn btn-danger" value="yes" id="confirmYes">Hapus</button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

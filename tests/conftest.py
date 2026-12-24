@@ -14,6 +14,10 @@ _TMP = tempfile.mkdtemp(prefix="rahwana-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_TMP) / 'test.db'}"
 os.environ["SECRET_KEY"] = secrets.token_urlsafe(32)
 os.environ["COOKIE_INSECURE"] = "1"  # TestClient pakai http://
+# Tes lama memakai admin web; tes admin API mengubah flag ini lewat monkeypatch.
+os.environ["ADMIN_WEB_ENABLED"] = "1"
+os.environ["ADMIN_REQUIRE_MTLS"] = "0"
+os.environ.pop("ADMIN_API_HOST", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 

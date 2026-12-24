@@ -12,6 +12,8 @@ app/static/uploads/covers/*
 !docs/roadmap-revenue.md
 !docs/backup-cron.md
 !docs/migrasi-journal-aliases.md
+!docs/admin-api.md
+!docs/deploy-vps.md
 CLAUDE.md
 PRD-Database-Jurnal-Indonesia.md
 seed_admin.py

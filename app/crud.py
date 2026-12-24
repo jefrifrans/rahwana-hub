@@ -194,6 +194,10 @@ def create_journal(db: Session, data: dict, cover_image: str | None) -> models.J
         cover_image=cover_image,
     )
     db.add(journal)
+    db.flush()
+    # SQLite bisa memakai ulang id tertinggi yang pernah dihapus: alias lama dengan id itu
+    # jangan sampai menimpa jurnal baru.
+    db.query(models.JournalAlias).filter_by(old_id=journal.id).delete()
     db.commit()
     db.refresh(journal)
     return journal
@@ -214,6 +218,9 @@ def update_journal(
 
 
 def delete_journal(db: Session, journal: models.Journal) -> None:
+    # SQLite tanpa PRAGMA FK: bersihkan baris terkait secara manual (FTS lewat trigger).
+    db.query(models.JournalAlias).filter_by(new_id=journal.id).delete()
+    db.query(models.Bookmark).filter_by(journal_id=journal.id).delete()
     db.delete(journal)
     db.commit()
 
@@ -274,6 +281,18 @@ def list_users_with_counts(db: Session) -> list[tuple[models.User, int]]:
         .outerjoin(models.Bookmark, models.Bookmark.user_id == models.User.id)
         .group_by(models.User.id)
         .order_by(models.User.created_at.desc())
+    )
+    return [(u, n) for u, n in db.execute(stmt).all()]
+
+
+def list_users_page(db: Session, limit: int, offset: int) -> list[tuple[models.User, int]]:
+    """Satu halaman user + jumlah bookmark, terbaru dulu."""
+    stmt = (
+        select(models.User, func.count(models.Bookmark.id))
+        .outerjoin(models.Bookmark, models.Bookmark.user_id == models.User.id)
+        .group_by(models.User.id)
+        .order_by(models.User.created_at.desc(), models.User.id.desc())
+        .limit(limit).offset(offset)
     )
     return [(u, n) for u, n in db.execute(stmt).all()]
 

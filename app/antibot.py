@@ -45,7 +45,8 @@ DNS_CACHE_OK = 24 * 3600
 DNS_CACHE_FAIL = 3600
 MAX_TRACKED = 50_000           # pengaman memori: kunci IP yang dilacak per tabel
 
-SKIP_PREFIXES = ("/static/", "/admin", "/api/journals", "/api/users")
+# /api/admin/: tanpa kuota tamu/rate limit halaman; login dibatasi lockout di auth.py.
+SKIP_PREFIXES = ("/static/", "/admin", "/api/journals", "/api/users", "/api/admin/")
 SKIP_PATHS = {"/robots.txt", "/favicon.ico"}
 _DETAIL_RE = re.compile(r"^/journals/\d+/?$")
 
