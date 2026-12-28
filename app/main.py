@@ -22,7 +22,7 @@ from .auth import (
     CSRF_COOKIE, CsrfError, client_ip, get_current_user, NotAuthenticated, NotAuthenticatedUser,
     new_csrf_token, redirect_to_login, redirect_to_user_login,
 )
-from . import antibot
+from . import antibot, visitors
 from .database import Base, SessionLocal, engine
 from .routers import admin, admin_api, public, seo, user
 from .templating import templates
@@ -124,6 +124,9 @@ def _mtls_ok(request: Request) -> bool:
 
 # Ditambah sebelum SessionMiddleware = lebih dalam darinya (punya akses session).
 app.add_middleware(BaseHTTPMiddleware, dispatch=close_admin_web)
+# Statistik pengunjung (app/visitors.py): di dalam SessionMiddleware agar status login
+# terbaca; di dalam antibot_guard, jadi request yang diblokir (429/403) tidak dihitung.
+app.add_middleware(visitors.VisitorMiddleware)
 
 app.add_middleware(
     SessionMiddleware,

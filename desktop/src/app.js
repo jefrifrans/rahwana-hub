@@ -217,11 +217,92 @@ async function loadStats() {
     const none = by["Tanpa SINTA"];
     $("#noSinta").textContent = none ? `${fmtNum(none)} jurnal tanpa SINTA.` : "";
     $("#noSinta").hidden = !none;
+    renderVisitors(s.visitors);
   } catch (e) {
     if (e.status !== 401) toast(errText(e), true);
   } finally {
     grid.classList.remove("loading");
   }
+}
+
+// Pengunjung web. Server lama tanpa field `visitors`: bagian disembunyikan.
+function renderVisitors(v) {
+  const box = $("#visitors");
+  const ok = v && typeof v === "object" && Number.isFinite(Number(v.today));
+  box.hidden = !ok;
+  if (!ok) return;
+  const card = (label, value, sub, accent) =>
+    el("div", { class: accent ? "stat-card stat-card--accent" : "stat-card" },
+      el("span", { class: "stat-label" }, label),
+      el("span", { class: "stat-value" }, fmtNum(value)),
+      sub ? el("span", { class: "stat-sub" }, sub) : null);
+  $("#visitorGrid").replaceChildren(
+    card("Hari ini", v.today, `${fmtNum(v.today_views)} tampilan`, true),
+    card("7 hari", v.last_7d),
+    card("30 hari", v.last_30d),
+    card("Total kunjungan", v.total, v.total_views != null ? `${fmtNum(v.total_views)} tampilan` : null),
+  );
+  renderVisitorChart(Array.isArray(v.daily) ? v.daily : []);
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs = {}, ...children) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, val] of Object.entries(attrs)) n.setAttribute(k, String(val));
+  for (const c of children) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+
+const fmtDay = (s, withYear = false) => {
+  const d = new Date(`${s}T00:00:00`);
+  if (isNaN(d)) return s || "";
+  const o = { day: "numeric", month: "short" };
+  if (withYear) o.year = "numeric";
+  return d.toLocaleDateString("id-ID", o);
+};
+
+function renderVisitorChart(daily) {
+  const host = $("#visitorChart");
+  const days = daily.filter((d) => d && d.date).slice(-30);
+  if (!days.length) {
+    host.replaceChildren(el("div", { class: "empty-state" }, "Belum ada data."));
+    $("#chartPeak").textContent = "";
+    return;
+  }
+  const W = 760, H = 190, padL = 34, padR = 6, padT = 10, padB = 24;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const max = Math.max(1, ...days.map((d) => Number(d.visitors) || 0));
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const top = Math.ceil(max / step) * step;
+  const slot = cw / days.length;
+  const bw = Math.max(2, slot * 0.7);
+  const root = svg("svg", { class: "chart-svg", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Pengunjung per hari" });
+
+  for (const f of [0, 0.5, 1]) {
+    const y = padT + ch - ch * f;
+    root.append(
+      svg("line", { class: "grid", x1: padL, x2: W - padR, y1: y, y2: y }),
+      svg("text", { x: padL - 6, y: y + 4, "text-anchor": "end" }, fmtNum(Math.round(top * f))));
+  }
+  const last = days.length - 1;
+  days.forEach((d, i) => {
+    const val = Number(d.visitors) || 0;
+    const h = (val / top) * ch;
+    const x = padL + i * slot;
+    root.append(svg("g", { class: "col" },
+      svg("title", {}, `${fmtDay(d.date, true)}: ${fmtNum(val)} pengunjung, ${fmtNum(d.views)} tampilan`),
+      svg("rect", { class: "hit", x, y: padT, width: slot, height: ch, rx: 3 }),
+      svg("rect", { class: i === last ? "bar today" : "bar", x: x + (slot - bw) / 2, y: padT + ch - h, width: bw, height: Math.max(h, val ? 1 : 0), rx: 2 })));
+  });
+  const ticks = new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last]);
+  for (const i of ticks) {
+    const anchor = i === 0 ? "start" : i === last ? "end" : "middle";
+    const x = i === 0 ? padL : i === last ? W - padR : padL + i * slot + slot / 2;
+    root.append(svg("text", { x, y: H - 6, "text-anchor": anchor }, fmtDay(days[i].date)));
+  }
+  host.replaceChildren(root);
+  const peak = days.reduce((a, b) => ((Number(b.visitors) || 0) > (Number(a.visitors) || 0) ? b : a));
+  $("#chartPeak").textContent = `Puncak ${fmtNum(peak.visitors)} · ${fmtDay(peak.date)}`;
 }
 
 // ---------- jurnal ----------

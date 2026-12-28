@@ -79,6 +79,17 @@
         <section data-page="dashboard">
           <div class="stat-grid" id="statGrid"></div>
           <p class="muted" id="noSinta" hidden></p>
+          <div class="visitors" id="visitors" hidden>
+            <h2 class="section-title">Pengunjung Web</h2>
+            <div class="stat-grid" id="visitorGrid"></div>
+            <div class="chart-card">
+              <div class="chart-head">
+                <span class="stat-label">Pengunjung per hari, 30 hari</span>
+                <span class="stat-label" id="chartPeak"></span>
+              </div>
+              <div id="visitorChart"></div>
+            </div>
+          </div>
           <div class="quick-actions">
             <button type="button" class="btn btn-primary" data-go="new">＋ Tambah Jurnal</button>
             <button type="button" class="btn btn-ghost" data-go="journals">Kelola Daftar Jurnal</button>

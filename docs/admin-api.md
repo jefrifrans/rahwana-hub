@@ -60,8 +60,16 @@ Mencabut token yang dipakai. → `{"ok": true}`
 ```json
 {"total_journals": 29240, "total_users": 0,
  "by_sinta": {"Tanpa SINTA": 12524, "S1": 262, "S2": 1626},
- "sinta_options": ["S1","S2","S3","S4","S5","S6"]}
+ "sinta_options": ["S1","S2","S3","S4","S5","S6"],
+ "visitors": {"today": 12, "today_views": 40, "last_7d": 80, "last_30d": 310,
+              "total": 310, "total_views": 1020,
+              "daily": [{"date": "2026-11-29", "visitors": 0, "views": 0}, "… 30 baris …",
+                        {"date": "2026-12-28", "visitors": 12, "views": 40}]}}
 ```
+`visitors`: pengunjung unik per hari (tanggal Asia/Jakarta). `last_7d`/`last_30d`/`total` =
+jumlah pengunjung unik harian (kunjungan, orang yang sama di 2 hari = 2). `daily` selalu 30
+baris, urut lama → baru, hari kosong = 0. Yang dihitung: GET halaman HTML publik status 200,
+tanpa bot, /static, /api, /admin, robots/sitemap, jebakan antibot. Detail: `app/visitors.py`.
 
 ### Objek jurnal
 ```json

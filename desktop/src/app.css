@@ -62,3 +62,21 @@ dialog.confirm .form-actions { margin-top: 0; padding-top: 0; border-top: none; 
 }
 #toast.err { background: #8f341a; }
 .topbar-meta { font-size: .85rem; color: var(--ink-soft); }
+
+/* Dasbor: pengunjung web */
+.visitors { margin-top: 2rem; }
+.section-title { font-size: 1.05rem; color: var(--coffee-dark); margin: 0 0 .9rem; }
+.stat-sub { font-size: .78rem; color: var(--ink-soft); }
+.chart-card {
+  margin-top: 1rem; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1rem 1.2rem .8rem; box-shadow: var(--shadow);
+}
+.chart-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
+.chart-svg { display: block; width: 100%; height: auto; }
+.chart-svg .grid { stroke: var(--line); stroke-width: 1; }
+.chart-svg .bar { fill: var(--accent); }
+.chart-svg .bar.today, .chart-svg .col:hover .bar { fill: var(--coffee); }
+.chart-svg .hit { fill: transparent; }
+.chart-svg .col:hover .hit { fill: var(--cream-deep); }
+.chart-svg text { font-size: 11px; fill: var(--ink-soft); font-family: var(--font); }
+.stat-card--accent .stat-sub { color: #e6d6c5; }

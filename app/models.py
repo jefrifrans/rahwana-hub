@@ -4,9 +4,9 @@ Struktur field `Journal` sengaja disiapkan menyesuaikan data SINTA agar
 scraping di Fase 3 tinggal mapping. Tabel `User` disiapkan untuk Fase 2
 (belum dipakai di MVP).
 """
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -114,3 +114,35 @@ class SavedSearch(Base):
     bidang: Mapped[str | None] = mapped_column(String, nullable=True)
     fee: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class VisitorDaily(Base):
+    """Agregat kunjungan per hari (tanggal Asia/Jakarta). Tanpa data pribadi."""
+
+    __tablename__ = "visitor_daily"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitors: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    views: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    logged_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class VisitorHash(Base):
+    """Penanda pengunjung unik harian: SHA-256(garam harian + IP + User-Agent).
+    Bukan IP/UA mentah; dihapus otomatis setelah lewat 2 hari (app/visitors.py)."""
+
+    __tablename__ = "visitor_hashes"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitor_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    logged_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class VisitorSalt(Base):
+    """Garam acak per hari, sama untuk semua proses Passenger. Garam hari lalu dihapus
+    supaya hash lama tidak bisa dicocokkan ulang."""
+
+    __tablename__ = "visitor_salts"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    salt: Mapped[str] = mapped_column(String(64), nullable=False)

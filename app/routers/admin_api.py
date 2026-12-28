@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from .. import auth, crud, models
+from .. import auth, crud, models, visitors
 from ..database import get_db
 from ..utils import upload
 from .admin import SINTA_OPTIONS, clean_journal_fields
@@ -162,6 +162,7 @@ def stats(_tok=Depends(require_token), db: Session = Depends(get_db)):
         "total_users": crud.count_users(db),
         "by_sinta": crud.count_by_sinta(db),
         "sinta_options": SINTA_OPTIONS,
+        "visitors": visitors.summary(db),
     }
 
 

@@ -21,7 +21,7 @@ Tauri v2 (Rust) + HTML/CSS/JS polos. Bicara ke Admin API v1 (`docs/admin-api.md`
 | Halaman | Isi |
 |---|---|
 | Masuk | URL server, username, password, file `.p12` + passphrase (opsional untuk server lokal) |
-| Dasbor | Total jurnal, total pengguna, jumlah per SINTA, jurnal tanpa SINTA |
+| Dasbor | Total jurnal, total pengguna, jumlah per SINTA, jurnal tanpa SINTA, pengunjung web (kartu + grafik 30 hari, tersembunyi di server lama) |
 | Daftar Jurnal | Tabel 50 per halaman, cari (nama/penerbit/ISSN), filter SINTA, edit, hapus dengan konfirmasi |
 | Tambah/Edit Jurnal | Semua field admin web, cover JPG/PNG/WEBP maks 2 MB, hapus cover |
 | Pengguna | Daftar + jumlah bookmark, hapus dengan konfirmasi |
